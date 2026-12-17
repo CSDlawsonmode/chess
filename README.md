@@ -12,6 +12,7 @@ no internet needed once it is running.
 - **Two players, one screen**, passing a device back and forth.
 - **Watch** any game in progress.
 - Switch between a **2D** board and a tilted **3D** board, with five **skins**. Each device remembers its choice.
+- **Flip board** rotates the board half a turn; the pieces stay upright.
 - Hints and undo against the computer; draw offers, resign and rematch (colors swap) against a classmate.
 
 ## Running it (Windows)
@@ -41,7 +42,9 @@ To use a different port: `start.bat 8080` or `python3 server.py 8080`.
 
 ## Privacy
 
-- No accounts and no sign-in. Students type a nickname; ask them not to use full names.
+- No accounts and no sign-in. Students do not type a name: each device gets a random one such as
+  `SkibidiRook42` (slang word + chess word + number), with a "New name" button to reroll. The server rejects
+  any name that is not built from the word lists in `public/names.json`; edit that file to change the words.
 - Nothing is written to disk. Games live in memory and are gone when the window closes.
 - The server makes no outside connections. The only data that leaves a student device goes to the host computer.
 - Board look, nickname and difficulty are remembered in that browser's own local storage.
@@ -56,6 +59,7 @@ To use a different port: `start.bat 8080` or `python3 server.py 8080`.
 | `public/engine.js` | The same rules in JavaScript, for the browser. |
 | `public/ai.js`, `public/ai-worker.js` | The computer opponent. Runs in each student's own browser, so the host computer does no heavy lifting. |
 | `public/app.js`, `index.html`, `style.css`, `pieces.js` | The page, board, 2D/3D views, skins and piece artwork. |
+| `public/names.json` | Word lists for the random player names. |
 | `tests/test_engine.py` | Checks the Python rules engine against published reference counts: `python tests/test_engine.py` |
 
 Online games use room codes made of digits only. Rooms that nobody is using are removed automatically.

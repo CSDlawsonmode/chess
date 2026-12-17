@@ -51,8 +51,8 @@ input[type="text"], input:not([type]) { font: inherit; padding: 8px 10px; border
 /* ---------- home ---------- */
 #home { max-width: 1120px; margin: 0 auto; padding: 18px; }
 .namebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; }
-.namebar label { font-weight: 600; }
-.namebar input { width: 250px; }
+.namebar .namelbl { color: var(--muted); }
+.nametag { font-size: 20px; background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 5px 12px; }
 .namebar .look { margin-left: auto; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
@@ -126,6 +126,8 @@ input[type="text"], input:not([type]) { font: inherit; padding: 8px 10px; border
 body[data-skin="midnight"] .sq.target::after { background: rgba(255, 255, 255, .4); }
 body[data-skin="midnight"] .sq.target.cap::after { background: none; border-color: rgba(255, 255, 255, .5); }
 .sq.dragging svg.pc { opacity: .25; }
+.sq .rk, .sq .fl { transition: opacity .15s; }
+#board.spinning .rk, #board.spinning .fl { opacity: 0 !important; }
 #board .cm { position: absolute; width: 0; height: 0; pointer-events: none; }
 .stage { touch-action: none; }
 .ghost { position: fixed; pointer-events: none; width: calc(var(--bsz) / 8 * 1.15); height: calc(var(--bsz) / 8 * 1.15); transform: translate(-50%, -55%); z-index: 60; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }

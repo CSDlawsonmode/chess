@@ -49,7 +49,20 @@
     if (!res.ok) throw new Error(j.error || 'Something went wrong.');
     return j;
   }
-  const getName = () => ($('#name').value.trim() || 'Player').slice(0, 20);
+  // Names are generated, never typed: slang word + chess word + two digits. The server only accepts names of this shape.
+  let NAMES = null;
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function validName(n) {
+    if (!NAMES || typeof n !== 'string' || !/[1-9]\d$/.test(n) || n.slice(-2) === '69') return false;
+    return NAMES.first.some((f) => n.startsWith(f) && NAMES.second.includes(n.slice(f.length, -2)));
+  }
+  function newName() {
+    if (!NAMES) return;
+    let num; do { num = 10 + Math.floor(Math.random() * 90); } while (num === 69);
+    S.name = pick(NAMES.first) + pick(NAMES.second) + num;
+    store.set('name', S.name); $('#name').textContent = S.name;
+  }
+  const getName = () => S.name || 'Player';
   const turnColor = () => (S.game.turn === 1 ? 'w' : 'b');
   function show(screen) {
     $('#home').classList.toggle('hidden', screen !== 'home');
@@ -71,7 +84,7 @@
     });
     applyLook();
   }
-  function setLook(k, v) { store.set(k, v); applyLook(); }
+  function setLook(k, v) { stopSpin(); store.set(k, v); applyLook(); render(); }
   function applyLook() {
     const view = store.get('view', '2d') === '3d' ? '3d' : '2d';
     let skin = store.get('skin', 'classic'); if (!SKINS.some((s) => s[0] === skin)) skin = 'classic';
@@ -83,8 +96,12 @@
   // ================= home screen =================
   let lobbyTimer = null;
   function initHome() {
-    const name = $('#name'); name.value = store.get('name', '');
-    name.addEventListener('input', () => store.set('name', name.value));
+    fetch('names.json').then((r) => r.json()).then((n) => {
+      NAMES = n;
+      const saved = store.get('name', '');
+      if (validName(saved)) { S.name = saved; $('#name').textContent = saved; } else newName();
+    }).catch(() => {});
+    $('#name-new').onclick = newName;
 
     const lv = $('#levels');
     for (let l = 1; l <= 6; l++) {
@@ -153,6 +170,7 @@
 
   // ================= session setup =================
   function resetSession() {
+    stopSpin();
     S.reqId++;
     if (S.worker) { S.worker.terminate(); S.worker = null; }
     S.cbs = {};
@@ -305,7 +323,7 @@
     if (S.over) { setTimeout(() => { if (S.over) showOver(); }, 350); return; }
     if (S.mode === 'local' && $('#autoflip').checked) {
       const g = S.game;
-      setTimeout(() => { if (S.mode === 'local' && S.game === g) { S.orient = turnColor(); render(); } }, 450);
+      setTimeout(() => { if (S.mode === 'local' && S.game === g) flipTo(turnColor()); }, 450);
     }
     if (S.mode === 'ai' && turnColor() !== S.human) requestAI('move');
   }
@@ -329,7 +347,7 @@
     d._pc = 0; sqEls.push(d);
   }
   function renderBoard() {
-    if (!S.game) return;
+    if (!S.game || S.spin) return;   // mid-rotation: the finished spin redraws
     if (S.renderedOrient !== S.orient) {
       S.renderedOrient = S.orient;
       const order = [];
@@ -368,6 +386,43 @@
   // ---- pointer input: tap-tap or drag ----
   let drag = null, ghost = null;
   function movable(i) { const v = S.game.board[i]; return canInteract() && v !== 0 && (v > 0) === (S.game.turn > 0); }
+  // ---- flipping: the board turns half a circle while the pieces stay upright ----
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function stopSpin() {
+    if (!S.spin) return;
+    const sp = S.spin; S.spin = null;
+    sp.anims.forEach((a) => a.cancel());
+    boardEl.classList.remove('spinning');
+  }
+  function flipTo(orient) {
+    if (S.spin || orient === S.orient) return;
+    if (reduceMotion || !boardEl.animate || $('#game').classList.contains('hidden')) { S.orient = orient; render(); return; }
+    const is3d = document.body.dataset.view === '3d';
+    const base = is3d ? 'rotateX(48deg) scale(.8) ' : '';      // must match the 3D board transform in style.css
+    const opts = { duration: 750, easing: 'ease-in-out' };
+    // shrink a little at the halfway point so the corners do not sweep over the side panel
+    const frames = (f) => [f(0, 1), f(90, 0.72), f(180, 1)].map((t, i) => ({ transform: t, offset: i / 2 }));
+    const anims = [boardEl.animate(frames((a, sc) => `${base}rotateZ(${a}deg) scale(${sc})`), opts)];
+    for (const d of sqEls) {
+      const pc = d.querySelector('svg.pc'); if (!pc) continue;
+      // counter-rotate each piece about the centre of its square so it stays upright
+      anims.push(pc.animate(frames((a) => (is3d
+        ? `translateY(-38%) rotateZ(${-a}deg) translateY(38%) translateY(-16%) rotateX(-48deg) scale(1.1)`
+        : `rotateZ(${-a}deg)`)), opts));
+      const sh = d.querySelector('.sh');
+      if (is3d && sh) anims.push(sh.animate(frames((a) => `translateY(-50%) rotateZ(${-a}deg) translateY(50%)`), opts));
+    }
+    const sp = S.spin = { anims };
+    boardEl.classList.add('spinning');
+    anims[0].onfinish = () => {
+      if (S.spin !== sp) return;
+      S.spin = null; S.orient = orient;
+      render();                                  // same picture, now with the squares really reordered
+      sp.anims.forEach((a) => a.cancel());
+      boardEl.classList.remove('spinning');
+    };
+  }
+
   // ---- which square is under the pointer? ----
   // Worked out from geometry instead of the browser's hit-testing, so 2D and 3D behave the same everywhere:
   // four invisible markers sit on the board's corners; their on-screen positions give the board's projection.
@@ -413,7 +468,7 @@
     return piece >= 0 ? piece : plane;
   }
   $('.boardwrap').addEventListener('pointerdown', (e) => {
-    if (!S.game || e.target.closest('button')) return;
+    if (!S.game || S.spin || e.target.closest('button')) return;
     const i = pickSquare(e.clientX, e.clientY, -1); if (i < 0) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (S.sel !== null && S.targets.has(i) && canInteract()) { e.preventDefault(); attemptMove(S.sel, i); return; }
@@ -585,7 +640,7 @@
   }
 
   // ================= buttons =================
-  $('#btn-flip').onclick = () => { S.orient = S.orient === 'w' ? 'b' : 'w'; render(); };
+  $('#btn-flip').onclick = () => flipTo(S.orient === 'w' ? 'b' : 'w');
   $('#btn-undo').onclick = undo;
   $('#btn-hint').onclick = () => { if (canInteract()) requestAI('hint'); };
   $('#btn-again').onclick = showOver;

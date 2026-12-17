@@ -40,9 +40,23 @@ LOCK = threading.RLock()     # guards ROOMS and everything inside a room
 
 
 # ---------- helpers ----------
-def clean_name(s, fallback='Player'):
-    s = ''.join(ch for ch in str(s or '') if ch >= ' ' and ch not in '<>').strip()[:20]
-    return s or fallback
+with open(os.path.join(PUBLIC, 'names.json'), encoding='utf-8') as _fh:
+    NAMES = json.load(_fh)                      # the same word lists the browser uses
+NUMBERS = [n for n in range(10, 100) if n != 69]
+
+
+def random_name():
+    return secrets.choice(NAMES['first']) + secrets.choice(NAMES['second']) + str(secrets.choice(NUMBERS))
+
+
+def clean_name(s):
+    """Students cannot type their own names: accept only a name built from the word lists, else hand out a new one."""
+    s = str(s or '')
+    if len(s) <= 40 and s[-2:].isdigit() and int(s[-2:]) in NUMBERS:
+        for first in NAMES['first']:
+            if s.startswith(first) and s[len(first):-2] in NAMES['second']:
+                return s
+    return random_name()
 
 
 def new_code():
