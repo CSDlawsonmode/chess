@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom Chess</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-skin="classic" data-view="2d">
+<header class="top">
+  <h1>Classroom Chess</h1>
+  <div id="netinfo" class="netinfo"></div>
+</header>
+
+<!-- ============ HOME ============ -->
+<main id="home" class="screen">
+  <div class="namebar">
+    <label for="name">Your nickname</label>
+    <input id="name" maxlength="20" autocomplete="off" placeholder="Nickname (not your full name)">
+    <div class="look" data-look></div>
+  </div>
+
+  <div class="cards">
+    <section class="card">
+      <h2>Play the computer</h2>
+      <p class="sub">Pick how tough you want it.</p>
+      <div id="levels" class="levels"></div>
+      <p id="level-blurb" class="blurb"></p>
+      <div class="row"><span class="lbl">You play</span>
+        <div class="seg" id="ai-color" data-key="aiColor">
+          <button data-v="w">White</button><button data-v="b">Black</button><button data-v="random">Random</button>
+        </div>
+      </div>
+      <button class="btn primary big" id="start-ai">Start game</button>
+    </section>
+
+    <section class="card">
+      <h2>Play a classmate</h2>
+      <p class="sub">Each of you on your own device.</p>
+      <div class="row"><span class="lbl">You play</span>
+        <div class="seg" id="online-color" data-key="onlineColor">
+          <button data-v="w">White</button><button data-v="b">Black</button><button data-v="random">Random</button>
+        </div>
+      </div>
+      <button class="btn primary big" id="create-game">Create a game</button>
+      <div class="join">
+        <input id="join-code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Game code" aria-label="Game code">
+        <button class="btn" id="join-btn">Join</button>
+      </div>
+      <h3>Open games <span class="hint">waiting for an opponent</span></h3>
+      <ul id="open-list" class="lobby"></ul>
+      <h3>Games in progress</h3>
+      <ul id="active-list" class="lobby"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Two players, one screen</h2>
+      <p class="sub">Pass the device back and forth.</p>
+      <label class="check"><input type="checkbox" id="autoflip"> Flip the board after each move</label>
+      <button class="btn primary big" id="start-local">Start game</button>
+    </section>
+  </div>
+</main>
+
+<!-- ============ GAME ============ -->
+<main id="game" class="screen hidden">
+  <div class="layout">
+    <div class="boardwrap">
+      <div class="player" id="p-top"><span class="chip"></span><span class="pname"></span><span class="dot" title="Disconnected"></span><span class="captured"></span></div>
+      <div class="stage"><div id="board" aria-label="Chess board"></div></div>
+      <div class="player" id="p-bottom"><span class="chip"></span><span class="pname"></span><span class="dot" title="Disconnected"></span><span class="captured"></span></div>
+    </div>
+
+    <aside class="panel">
+      <div id="status" class="status" aria-live="polite"></div>
+      <div id="roominfo" class="roominfo hidden"></div>
+      <div id="drawbar" class="drawbar hidden"></div>
+      <ol id="moves" class="moves"></ol>
+      <div class="btns">
+        <button class="btn primary" id="btn-again">Play again</button>
+        <button class="btn" id="btn-flip">Flip board</button>
+        <button class="btn" id="btn-hint">Hint</button>
+        <button class="btn" id="btn-undo">Undo</button>
+        <button class="btn" id="btn-draw">Offer draw</button>
+        <button class="btn danger" id="btn-resign">Resign</button>
+        <button class="btn" id="btn-menu">Main menu</button>
+      </div>
+      <div class="look" data-look></div>
+    </aside>
+  </div>
+</main>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-box" id="modal-box"></div></div>
+<div id="toast" class="toast hidden" role="alert"></div>
+
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="pieces.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
