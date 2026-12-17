@@ -132,9 +132,13 @@ body[data-skin="midnight"] .sq.target.cap::after { background: none; border-colo
 .stage { touch-action: none; }
 .ghost { position: fixed; pointer-events: none; width: calc(var(--bsz) / 8 * 1.15); height: calc(var(--bsz) / 8 * 1.15); transform: translate(-50%, -55%); z-index: 60; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
 .ghost svg { width: 100%; height: 100%; }
-.waiting #board { filter: saturate(.5) opacity(.7); }
+.waiting #board, .waiting #board3d { filter: saturate(.5) opacity(.7); }
+/* 3D view with real models (WebGL). The canvas replaces the flat board. */
+#board3d { display: none; width: var(--bsz); height: calc(var(--bsz) * .88); touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+body[data-view="gl"] #board { display: none; }
+body[data-view="gl"] #board3d { display: block; }
 
-/* ---------- 3D view: the board tilts back and the pieces stand up on it ---------- */
+/* ---------- fallback 3D for devices without WebGL: the flat board tilts back and the pieces stand up on it ---------- */
 body[data-view="3d"] .stage { perspective: calc(var(--bsz) * 1.9); perspective-origin: 50% 10%; }
 body[data-view="3d"] #board { transform: rotateX(48deg) scale(.8); transform-style: preserve-3d; overflow: visible; border-radius: 0; box-shadow: none;
   margin: calc(var(--bsz) * -.1) 0 calc(var(--bsz) * -.065); outline: calc(var(--bsz) / 60) solid var(--edge); }

@@ -70,6 +70,8 @@
   }
 
   // ================= look: 2D / 3D and skins =================
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const glOn = () => document.body.dataset.view === 'gl';
   function mountLook() {
     $$('[data-look]').forEach((c) => {
       const seg = el('div', 'seg');
@@ -88,7 +90,14 @@
   function applyLook() {
     const view = store.get('view', '2d') === '3d' ? '3d' : '2d';
     let skin = store.get('skin', 'classic'); if (!SKINS.some((s) => s[0] === skin)) skin = 'classic';
-    document.body.dataset.view = view; document.body.dataset.skin = skin;
+    document.body.dataset.skin = skin;
+    // 3D uses real models drawn with WebGL. If this device cannot do WebGL, fall back to the tilted flat board ('3d').
+    if (view === '3d' && S.gl === undefined) {
+      S.gl = !!(window.Board3D && Board3D.init($('#board3d')));
+      if (S.gl) { Board3D.noAnim = reduceMotion; Board3D.onLost = () => { S.gl = false; applyLook(); render(); }; }
+    }
+    document.body.dataset.view = view === '3d' && S.gl ? 'gl' : view;
+    if (S.gl) Board3D.refreshSkin();
     $$('[data-look] [data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
     $$('[data-look] [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === skin));
   }
@@ -386,13 +395,19 @@
       c.toggle('can', can && v !== 0 && (v > 0) === (tv > 0));
       c.remove('dragging');
     }
+    if (glOn()) {
+      const targets = new Map(); S.targets.forEach((ms, i) => targets.set(i, b[i] !== 0 || !!ms[0].capture));
+      Board3D.setState({ board: b, orient: S.orient, last: S.last ? { from: lastA, to: lastB } : null, sel: S.sel, targets, hint: S.hint ? [hintA, hintB] : null, check: checkSq });
+    }
   }
 
   // ---- pointer input: tap-tap or drag ----
-  let drag = null, ghost = null;
+  let drag = null, ghost = null, orbit = null;
+  const glCanvas = $('#board3d');
+  glCanvas.addEventListener('dblclick', () => Board3D.resetView());
+  glCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
   function movable(i) { const v = S.game.board[i]; return canInteract() && v !== 0 && (v > 0) === (S.game.turn > 0); }
   // ---- flipping: the board turns half a circle while the pieces stay upright ----
-  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function stopSpin() {
     if (!S.spin) return;
     const sp = S.spin; S.spin = null;
@@ -401,6 +416,7 @@
   }
   function flipTo(orient) {
     if (S.spin || orient === S.orient) return;
+    if (glOn()) { S.orient = orient; render(); return; }      // the 3D camera swings round by itself
     if (reduceMotion || !boardEl.animate || $('#game').classList.contains('hidden')) { S.orient = orient; render(); return; }
     const is3d = document.body.dataset.view === '3d';
     const base = is3d ? 'rotateX(48deg) scale(.8) ' : '';      // must match the 3D board transform in style.css
@@ -465,9 +481,13 @@
     }
     return best;
   }
-  S._pick = (x, y) => [planeSquare(x, y), standingPiece(x, y, -1)];   // exposed for testing
+  function pickBoth(x, y, skip) {
+    if (glOn()) { const r = Board3D.pick(x, y, skip); return [r.plane, r.piece]; }
+    return [planeSquare(x, y), standingPiece(x, y, skip)];
+  }
+  S._pick = (x, y) => pickBoth(x, y, -1);   // exposed for testing
   function pickSquare(x, y, skip) {
-    const plane = planeSquare(x, y), piece = standingPiece(x, y, skip);
+    const [plane, piece] = pickBoth(x, y, skip);
     if (piece >= 0 && S.targets.has(piece)) return piece;      // capturing the piece you pointed at
     if (plane >= 0 && S.targets.has(plane)) return plane;      // moving to a highlighted square
     // a piece you cannot move must not block the one standing behind it
@@ -476,7 +496,13 @@
   }
   $('.boardwrap').addEventListener('pointerdown', (e) => {
     if (!S.game || S.spin || e.target.closest('button')) return;
-    const i = pickSquare(e.clientX, e.clientY, -1); if (i < 0) return;
+    const i = pickSquare(e.clientX, e.clientY, -1);
+    if (glOn() && e.target === glCanvas) {
+      // in 3D, dragging anything that is not one of your pieces turns the camera
+      const act = i >= 0 && e.button === 0 && ((S.sel !== null && S.targets.has(i) && canInteract()) || movable(i));
+      if (!act) { orbit = { x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId, left: e.button === 0 }; e.preventDefault(); return; }
+    }
+    if (i < 0) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (S.sel !== null && S.targets.has(i) && canInteract()) { e.preventDefault(); attemptMove(S.sel, i); return; }
     if (movable(i)) {
@@ -487,24 +513,41 @@
     } else if (S.sel !== null) clearSel();
   });
   window.addEventListener('pointermove', (e) => {
+    if (orbit && e.pointerId === orbit.pid) {
+      const dx = e.clientX - orbit.x, dy = e.clientY - orbit.y;
+      if (!orbit.moved && Math.hypot(dx, dy) < 6) return;
+      orbit.moved = true; orbit.x = e.clientX; orbit.y = e.clientY;
+      Board3D.orbitBy(dx, dy);
+      return;
+    }
     if (!drag || e.pointerId !== drag.pid) return;
     if (!drag.started) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
       drag.started = true;
-      const v = S.game.board[drag.i];
-      ghost = el('div', 'ghost'); ghost.innerHTML = pieceSVG(v > 0 ? 'w' : 'b', Chess.PIECE_LETTERS[Math.abs(v)]);
-      document.body.append(ghost); sqEls[drag.i].classList.add('dragging');
+      if (!glOn()) {
+        const v = S.game.board[drag.i];
+        ghost = el('div', 'ghost'); ghost.innerHTML = pieceSVG(v > 0 ? 'w' : 'b', Chess.PIECE_LETTERS[Math.abs(v)]);
+        document.body.append(ghost); sqEls[drag.i].classList.add('dragging');
+      }
     }
-    ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+    if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; }
+    else if (glOn()) Board3D.setDrag(drag.i, e.clientX, e.clientY);     // the model itself follows the pointer
   });
   function endDrag(e, cancel) {
+    if (orbit && (e.pointerId === undefined || e.pointerId === orbit.pid)) {
+      const o = orbit; orbit = null;
+      if (!o.moved && o.left && S.sel !== null) clearSel();          // a plain tap on nothing deselects
+      return;
+    }
     if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pid)) return;
     const d = drag; drag = null;
     if (ghost) { ghost.remove(); ghost = null; }
     if (d.started) {
       sqEls[d.i].classList.remove('dragging');
       const t = cancel ? -1 : pickSquare(e.clientX, e.clientY, d.i);
-      if (t >= 0 && S.sel === d.i && S.targets.has(t) && canInteract()) attemptMove(d.i, t);
+      const good = t >= 0 && S.sel === d.i && S.targets.has(t) && canInteract();
+      if (window.Board3D) Board3D.clearDrag(good);
+      if (good) attemptMove(d.i, t);
     } else if (d.wasSel) clearSel();
   }
   window.addEventListener('pointerup', (e) => endDrag(e, false));
