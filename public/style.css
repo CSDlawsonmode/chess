@@ -24,6 +24,16 @@ body[data-skin="royal"] {
   --wf: #ffd24d; --ws: #594200; --wd: #594200;
   --bf: #1f3d7a; --bks: #08142e; --bd: #ffd24d;
 }
+body[data-skin="disco"] {
+  --light: #ff5fd2; --dark: #5a2ca0; --edge: #1a1033;
+  --wf: #ffffff; --ws: #2b1055; --wd: #2b1055;
+  --bf: #2a2a33; --bks: #000000; --bd: #ffe45c;
+}
+body[data-skin="space"] {
+  --light: #46578f; --dark: #1f2a55; --edge: #0a0f24;
+  --wf: #e6ecff; --ws: #1c2550; --wd: #1c2550;
+  --bf: #ff9d42; --bks: #4a2600; --bd: #4a2600;
+}
 .pc.w { --pf: var(--wf); --ps: var(--ws); --pd: var(--wd); }
 .pc.b { --pf: var(--bf); --ps: var(--bks); --pd: var(--bd); }
 
@@ -184,3 +194,24 @@ body[data-view="3d"] .sq .rk, body[data-view="3d"] .sq .fl { opacity: .55; }
   header.top h1 { font-size: 17px; }
   .namebar .look { margin-left: 0; }
 }
+
+/* ---------- animated stages ---------- */
+.pick { font: inherit; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--ink); max-width: 100%; }
+@keyframes discoL { 0% { background: #ff3399; } 20% { background: #33ccff; } 40% { background: #ffd633; } 60% { background: #80ff66; } 80% { background: #b366ff; } }
+@keyframes discoD { 0% { background: #801a4d; } 20% { background: #1a6680; } 40% { background: #806b1a; } 60% { background: #408033; } 80% { background: #5a3380; } }
+body[data-skin="disco"] .sq.light { animation: discoL 3s steps(1) infinite; animation-delay: var(--dd, 0s); }
+body[data-skin="disco"] .sq.dark { animation: discoD 3s steps(1) infinite; animation-delay: var(--dd, 0s); }
+body[data-skin="disco"] .sq .rk, body[data-skin="disco"] .sq .fl { color: #fff; }
+@keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+body[data-skin="space"] .boardwrap { position: relative; background: #070b1d; border-radius: 14px; box-shadow: 0 0 0 12px #070b1d; color: #e8ecff; }
+body[data-skin="space"] .boardwrap::before, body[data-skin="space"] .boardwrap::after { content: ""; position: absolute; inset: -12px; border-radius: 14px; pointer-events: none;
+  background-image: radial-gradient(1.5px 1.5px at 23px 31px, #fff, transparent), radial-gradient(1px 1px at 91px 12px, #cfe0ff, transparent), radial-gradient(1.5px 1.5px at 151px 77px, #fff, transparent),
+    radial-gradient(1px 1px at 61px 121px, #ffe9c4, transparent), radial-gradient(1px 1px at 183px 159px, #fff, transparent), radial-gradient(2px 2px at 117px 171px, #d6e4ff, transparent);
+  background-size: 211px 197px; }
+body[data-skin="space"] .boardwrap::after { background-position: 97px 53px; background-size: 173px 229px; animation: twinkle 3.5s ease-in-out infinite; }
+body[data-skin="space"] .stage, body[data-skin="space"] .player { position: relative; z-index: 1; }
+body[data-skin="space"] .captured { color: #b9c4ee; }
+body[data-skin="space"] .player .chip { border-color: #cfd8ff; }
+body[data-skin="space"] .sq.target::after, body[data-skin="disco"] .sq.target::after { background: rgba(255, 255, 255, .55); }
+body[data-skin="space"] .sq.target.cap::after, body[data-skin="disco"] .sq.target.cap::after { background: none; border-color: rgba(255, 255, 255, .7); }
+@media (prefers-reduced-motion: reduce) { body[data-skin="disco"] .sq, body[data-skin="space"] .boardwrap::after { animation: none !important; } }

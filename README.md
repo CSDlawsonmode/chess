@@ -11,8 +11,12 @@ no internet needed once it is running.
   Open games list or types the 4-digit code.
 - **Two players, one screen**, passing a device back and forth.
 - **Watch** any game in progress.
-- Switch between a **2D** board and a **3D** board with real 3D piece models, with five **skins**. Each device
-  remembers its choice.
+- Switch between a **2D** board and a **3D** board with real 3D piece models. Each device remembers its choices.
+- **Skins:** five plain boards plus two animated stages. On the **disco dance floor** the squares flash and (in 3D)
+  the pieces dance; in **outer space** the board sits in a twinkling starfield and (in 3D) the pieces float.
+- **Piece sets:** Classic, Googly eyes, Blob buddies (round characters who wear their job as a hat), and three
+  team sets built on the blobs: Cats vs Dogs, Ninjas vs Samurai, Aliens vs Astronauts. All are original
+  designs. In 3D the funny pieces turn to look at whoever is watching.
 - In 3D, drag empty space to swing the camera round the board; double-click the board to reset the view.
   Dragging one of your pieces moves the piece.
 - **Flip board** turns the board to the other side (in 3D the camera swings round).
@@ -76,6 +80,8 @@ Online games use room codes made of digits only. Rooms that nobody is using are 
 - The 3D board has no rank and file labels. Switch to 2D when teaching notation.
 - 3D needs WebGL. A device without it (some locked-down or very old machines) automatically gets a
   simpler tilted version of the flat board instead.
+- The animated stages redraw continuously in 3D, which uses more battery than a still board. Devices set to
+  reduce motion get the colours without the animation.
 - No chess clocks and no chat.
 - If the host window closes, online games in progress are lost. Games against the computer keep working
   on a device until the page is reloaded.

@@ -11,7 +11,8 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const CNAME = { w: 'White', b: 'Black' };
   const SKINS = [['classic', 'Classic', '#ebecd0', '#739552'], ['walnut', 'Walnut', '#e9cfa3', '#a36f3e'], ['ocean', 'Ocean', '#dce9f3', '#5a8cb7'],
-    ['midnight', 'Midnight neon', '#7df9ff', '#2a3042'], ['royal', 'Blue and gold', '#ffd24d', '#2f5597']];
+    ['midnight', 'Midnight neon', '#7df9ff', '#2a3042'], ['royal', 'Blue and gold', '#ffd24d', '#2f5597'],
+    ['disco', 'Disco dance floor (animated)', '#ff3399', '#33ccff'], ['space', 'Outer space (animated)', '#8fa3e8', '#070b1d']];
 
   const S = {
     mode: null, game: null, orient: 'w', my: null, human: 'w', level: store.get('level', 3),
@@ -82,7 +83,10 @@
         b.style.background = `linear-gradient(135deg, ${a} 50%, ${b2} 50%)`;
         b.onclick = () => setLook('skin', id); sw.append(b);
       }
-      c.append(el('span', 'lbl', 'View'), seg, el('span', 'lbl', 'Skin'), sw);
+      const ps = el('select', 'pick'); ps.dataset.piecepick = '1'; ps.setAttribute('aria-label', 'Piece set');
+      for (const [id, label] of window.PIECE_SETS) { const o = el('option', '', label); o.value = id; ps.append(o); }
+      ps.onchange = () => setLook('pieces', ps.value);
+      c.append(el('span', 'lbl', 'View'), seg, el('span', 'lbl', 'Skin'), sw, el('span', 'lbl', 'Pieces'), ps);
     });
     applyLook();
   }
@@ -91,13 +95,16 @@
     const view = store.get('view', '2d') === '3d' ? '3d' : '2d';
     let skin = store.get('skin', 'classic'); if (!SKINS.some((s) => s[0] === skin)) skin = 'classic';
     document.body.dataset.skin = skin;
+    let pieces = store.get('pieces', 'classic'); if (!window.PIECE_SETS.some((p) => p[0] === pieces)) pieces = 'classic';
+    if (document.body.dataset.pieces !== pieces) { document.body.dataset.pieces = pieces; sqEls.forEach((d) => { d._pc = null; }); }   // redraw every piece
+    $$('[data-look] [data-piecepick]').forEach((b) => { b.value = pieces; });
     // 3D uses real models drawn with WebGL. If this device cannot do WebGL, fall back to the tilted flat board ('3d').
     if (view === '3d' && S.gl === undefined) {
       S.gl = !!(window.Board3D && Board3D.init($('#board3d')));
       if (S.gl) { Board3D.noAnim = reduceMotion; Board3D.onLost = () => { S.gl = false; applyLook(); render(); }; }
     }
     document.body.dataset.view = view === '3d' && S.gl ? 'gl' : view;
-    if (S.gl) Board3D.refreshSkin();
+    if (S.gl) { Board3D.setPieces(pieces); Board3D.refreshSkin(); }
     $$('[data-look] [data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
     $$('[data-look] [data-skin]').forEach((b) => b.classList.toggle('on', b.dataset.skin === skin));
   }
@@ -358,7 +365,7 @@
   for (let i = 0; i < 64; i++) {
     const d = el('div', 'sq ' + ((((i >> 3) + (i & 7)) % 2 === 0) ? 'dark' : 'light'));
     d.dataset.sq = i; d.innerHTML = '<b class="rk"></b><b class="fl"></b><span class="slot"></span>';
-    d._pc = 0; sqEls.push(d);
+    d._pc = 0; d.style.setProperty('--dd', (-((i * 7 + (i >> 3) * 3) % 5) * 0.6) + 's'); sqEls.push(d);
   }
   function renderBoard() {
     if (!S.game || S.spin) return;   // mid-rotation: the finished spin redraws

@@ -145,10 +145,23 @@
     }
   }
 
-  // ---------- the six pieces ----------
-  const HEIGHT = [0, 0.83, 1.06, 1.07, 0.92, 1.2, 1.34], RADIUS = [0, 0.31, 0.33, 0.32, 0.33, 0.35, 0.36];   // bounding size of each piece (P N B R Q K)
-  // How wide each piece is at every height, for accurate pointing (bins of 0.02 from the base up).
-  const SHAPE = [null];
+  // ---------- piece sets ----------
+  // Each piece is a few coloured parts: body (the side's colour), white and black (eyes), gold (hats).
+  const P_PAWN = [[.30, 0], [.30, .06], [.27, .10], [.20, .14], [.15, .20], [.11, .32], [.095, .44], [.17, .47], [.17, .47], [.17, .50], [.17, .50], [.08, .53], [0, .53]];
+  const P_KNIGHT = [[.32, 0], [.32, .06], [.29, .10], [.22, .15], [.20, .20], [.25, .24], [.25, .24], [.25, .27], [.25, .27], [.18, .30], [0, .30]];
+  const P_BISHOP = [[.31, 0], [.31, .06], [.28, .10], [.20, .15], [.14, .22], [.10, .38], [.085, .52], [.17, .55], [.17, .55], [.17, .58], [.17, .58], [.09, .61], [.09, .61],
+    [.13, .67], [.155, .75], [.14, .84], [.09, .92], [.03, .975], [0, .98]];
+  const P_ROOK = [[.32, 0], [.32, .06], [.29, .10], [.23, .15], [.20, .22], [.18, .55], [.20, .60], [.26, .63], [.26, .63], [.27, .66], [.27, .80], [.27, .80],
+    [.18, .80], [.18, .80], [.18, .72], [.18, .72], [0, .72]];
+  const P_QUEEN = [[.34, 0], [.34, .06], [.31, .10], [.22, .16], [.15, .24], [.11, .45], [.095, .66], [.18, .69], [.18, .69], [.18, .72], [.18, .72], [.11, .75], [.11, .75],
+    [.12, .85], [.17, .98], [.21, 1.04], [.21, 1.04], [.15, 1.03], [.08, 1.07], [0, 1.09]];
+  const P_KING = [[.35, 0], [.35, .06], [.32, .10], [.23, .16], [.16, .24], [.12, .48], [.10, .72], [.19, .75], [.19, .75], [.19, .78], [.19, .78], [.12, .81], [.12, .81],
+    [.13, .90], [.20, 1.04], [.20, 1.04], [.20, 1.08], [.20, 1.08], [.13, 1.10], [.05, 1.12], [0, 1.125]];
+  const HORSE = [[-.20, .27], [-.25, .45], [-.24, .62], [-.19, .78], [-.11, .90], [-.04, .97], [.00, 1.05], [.06, .95], [.15, .88], [.26, .75],
+    [.35, .63], [.37, .55], [.32, .50], [.24, .51], [.17, .57], [.12, .51], [.13, .40], [.20, .27]];
+  const BLOB = [[.27, 0], [.32, .05], [.34, .15], [.33, .28], [.28, .42], [.19, .53], [.08, .59], [0, .6]];
+
+  /** How wide a piece is at every height, for accurate pointing (bins of 0.02 from the base up). */
   function shapeTable(pts, extras) {
     const t = new Float32Array(72);
     const put = (y0, y1, r0, r1) => {
@@ -162,35 +175,90 @@
     for (const e of extras || []) put(e[0], e[1], e[2], e[2]);
     return t;
   }
-  function buildPieces() {
-    const m = [null];
-    const turned = (g, pts, extras) => { lathe(g, pts); SHAPE.push(shapeTable(pts, extras)); };
-    let g = [];                                                   // pawn
-    turned(g, [[.30, 0], [.30, .06], [.27, .10], [.20, .14], [.15, .20], [.11, .32], [.095, .44], [.17, .47], [.17, .47], [.17, .50], [.17, .50], [.08, .53], [0, .53]], [[.52, .60, .13], [.60, .72, .165], [.72, .82, .12]]);
-    sphere(g, 0, .66, 0, .165, 20);
-    m[1] = g; g = [];                                             // knight
-    turned(g, [[.32, 0], [.32, .06], [.29, .10], [.22, .15], [.20, .20], [.25, .24], [.25, .24], [.25, .27], [.25, .27], [.18, .30], [0, .30]], [[.27, .9, .22], [.9, 1.05, .12]]);
-    extrude(g, [[-.20, .27], [-.25, .45], [-.24, .62], [-.19, .78], [-.11, .90], [-.04, .97], [.00, 1.05], [.06, .95], [.15, .88], [.26, .75],
-      [.35, .63], [.37, .55], [.32, .50], [.24, .51], [.17, .57], [.12, .51], [.13, .40], [.20, .27]], .15, .045);
-    m[2] = g; g = [];                                             // bishop
-    turned(g, [[.31, 0], [.31, .06], [.28, .10], [.20, .15], [.14, .22], [.10, .38], [.085, .52], [.17, .55], [.17, .55], [.17, .58], [.17, .58], [.09, .61], [.09, .61],
-      [.13, .67], [.155, .75], [.14, .84], [.09, .92], [.03, .975], [0, .98]], [[.96, 1.06, .05]]);
-    sphere(g, 0, 1.01, 0, .05, 12);
-    m[3] = g; g = [];                                             // rook
-    turned(g, [[.32, 0], [.32, .06], [.29, .10], [.23, .15], [.20, .22], [.18, .55], [.20, .60], [.26, .63], [.26, .63], [.27, .66], [.27, .80], [.27, .80],
-      [.18, .80], [.18, .80], [.18, .72], [.18, .72], [0, .72]], [[.8, .91, .28]]);
-    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; box(g, Math.cos(a) * .225, .855, Math.sin(a) * .225, .09, .11, .15, -a); }
-    m[4] = g; g = [];                                             // queen
-    turned(g, [[.34, 0], [.34, .06], [.31, .10], [.22, .16], [.15, .24], [.11, .45], [.095, .66], [.18, .69], [.18, .69], [.18, .72], [.18, .72], [.11, .75], [.11, .75],
-      [.12, .85], [.17, .98], [.21, 1.04], [.21, 1.04], [.15, 1.03], [.08, 1.07], [0, 1.09]], [[1.02, 1.1, .24], [1.08, 1.19, .06]]);
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; sphere(g, Math.cos(a) * .2, 1.06, Math.sin(a) * .2, .04, 10); }
-    sphere(g, 0, 1.13, 0, .055, 12);
-    m[5] = g; g = [];                                             // king
-    turned(g, [[.35, 0], [.35, .06], [.32, .10], [.23, .16], [.16, .24], [.12, .48], [.10, .72], [.19, .75], [.19, .75], [.19, .78], [.19, .78], [.12, .81], [.12, .81],
-      [.13, .90], [.20, 1.04], [.20, 1.04], [.20, 1.08], [.20, 1.08], [.13, 1.10], [.05, 1.12], [0, 1.125]], [[1.11, 1.33, .06], [1.2, 1.27, .09]]);
-    box(g, 0, 1.22, 0, .055, .22, .055, 0); box(g, 0, 1.235, 0, .17, .055, .055, 0);
-    m[6] = g;
-    return m;
+  function eye(p, x, y, z, r, dx, dy, dz) { sphere(p.white, x, y, z, r, 12); sphere(p.black, x + dx * r * .62, y + dy * r * .62, z + dz * r * .62, r * .55, 10); }
+  function eyes(p, x, y, z, r) { eye(p, -x, y, z, r, .28, -.2, .9); eye(p, x, y, z, r, -.32, .12, .9); }      // a little cross-eyed
+  function ring(n, fn) { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; fn(Math.cos(a), Math.sin(a), a); } }
+
+  function classicPiece(t, p, googly) {
+    const g = p.body;
+    if (t === 1) { lathe(g, P_PAWN); sphere(g, 0, .66, 0, .165, 20); if (googly) eyes(p, .07, .69, .135, .062); }
+    if (t === 2) { lathe(g, P_KNIGHT); extrude(g, HORSE, .15, .045); if (googly) { eye(p, -.15, .78, .13, .065, -.9, -.1, .3); eye(p, .15, .78, .13, .065, .9, -.1, .3); } }
+    if (t === 3) { lathe(g, P_BISHOP); sphere(g, 0, 1.01, 0, .05, 12); if (googly) eyes(p, .065, .78, .125, .058); }
+    if (t === 4) { lathe(g, P_ROOK); ring(6, (c, s, a) => box(g, c * .225, .855, s * .225, .09, .11, .15, -a)); if (googly) eyes(p, .095, .72, .25, .068); }
+    if (t === 5) { lathe(g, P_QUEEN); ring(8, (c, s) => sphere(g, c * .2, 1.06, s * .2, .04, 10)); sphere(g, 0, 1.13, 0, .055, 12); if (googly) eyes(p, .07, .92, .125, .06); }
+    if (t === 6) { lathe(g, P_KING); box(g, 0, 1.22, 0, .055, .22, .055, 0); box(g, 0, 1.235, 0, .17, .055, .055, 0); if (googly) eyes(p, .078, .98, .15, .062); }
+  }
+  /** "Blob buddies": round little characters who wear their job as a hat. */
+  function blobPiece(t, p) {
+    const k = t === 1 ? 0.8 : 1;
+    lathe(p.body, BLOB.map((q) => [q[0] * k, q[1] * k]));
+    eyes(p, .115 * k, .37 * k, .275 * k, .08 * k);
+    if (t === 1) sphere(p.body, 0, .5, 0, .055, 10);                                                    // pawn: just a tuft
+    if (t === 2) {                                                                                       // knight: ears and a snout
+      for (const x of [-.14, .14]) lathe(p.body, [[.075, 0], [.05, .12], [0, .24]], x, .5, 0, 10);
+      sphere(p.body, 0, .21, .3, .14, 14); sphere(p.black, -.05, .25, .425, .022, 8); sphere(p.black, .05, .25, .425, .022, 8);
+    }
+    if (t === 3) { lathe(p.gold, [[.30, .5], [.30, .53], [.30, .53], [.22, .53], [.22, .53], [.13, .78], [.04, 1.0], [0, 1.02]]); sphere(p.gold, 0, 1.03, 0, .05, 10); }   // bishop: wizard hat
+    if (t === 4) {                                                                                       // rook: castle-tower hat
+      lathe(p.gold, [[.22, .48], [.22, .48], [.23, .74], [.23, .74], [.15, .74], [.15, .74], [.15, .66], [.15, .66], [0, .66]]);
+      ring(5, (c, s, a) => box(p.gold, c * .19, .79, s * .19, .08, .1, .14, -a));
+    }
+    if (t === 5) { lathe(p.gold, [[.21, .5], [.21, .5], [.26, .68], [.26, .68], [.21, .67], [.21, .67], [.18, .55], [0, .55]]); ring(6, (c, s) => sphere(p.gold, c * .25, .71, s * .25, .042, 10)); }   // queen: crown
+    if (t === 6) {                                                                                       // king: crown, cross and a moustache
+      lathe(p.gold, [[.21, .5], [.21, .5], [.24, .72], [.24, .72], [.18, .72], [.18, .72], [.18, .57], [0, .57]]);
+      box(p.gold, 0, .86, 0, .055, .2, .055, 0); box(p.gold, 0, .875, 0, .16, .055, .055, 0);
+      box(p.black, -.085, .245, .315, .16, .045, .05, 0.28); box(p.black, .085, .245, .315, .16, .045, .05, -0.28);
+    }
+  }
+  /** Team costumes worn on top of a blob buddy. k is the body scale (pawns are smaller). */
+  function costume(who, p, k) {
+    const S2 = [-1, 1];
+    if (who === 'cats') {
+      for (const x of S2) { lathe(p.body, [[.085 * k, 0], [0, .2 * k]], x * .25 * k, .4 * k, 0, 10); for (const dy of [-.025, .025]) box(p.black, x * .2 * k, (.25 + dy) * k, .29 * k, .2 * k, .012, .012, x * .35); }
+      sphere(p.pink, 0, .27 * k, .335 * k, .03 * k, 8);
+    } else if (who === 'dogs') {
+      for (const x of S2) { sphere(p.shade, x * .33 * k, .33 * k, .03 * k, .085 * k, 10); sphere(p.shade, x * .34 * k, .22 * k, .05 * k, .075 * k, 10); }
+      sphere(p.body, 0, .22 * k, .29 * k, .13 * k, 14); sphere(p.black, 0, .27 * k, .41 * k, .04 * k, 8); box(p.pink, 0, .15 * k, .4 * k, .06 * k, .02 * k, .07 * k, 0);
+    } else if (who === 'ninjas') {
+      lathe(p.black, [[.335 * k, .07 * k], [.355 * k, .15 * k], [.348 * k, .27 * k]]);                 // face mask
+      lathe(p.black, [[.29 * k, .44 * k], [.25 * k, .5 * k]]); sphere(p.black, .27 * k, .47 * k, -.06 * k, .045 * k, 8);   // headband and knot
+    } else if (who === 'samurai') {
+      for (const x of S2) { for (let i = 0; i < 3; i++) sphere(p.gold, x * (.07 + .035 * i) * k, (.452 + .02 * i) * k, (.27 - .012 * i) * k, .023 * k, 8); box(p.red, x * .36 * k, .3 * k, 0, .04 * k, .22 * k, .3 * k, 0); }
+      box(p.gold, 0, .15 * k, .325 * k, .2 * k, .1 * k, .03 * k, 0);                                    // stern brows, shoulder guards, chin plate
+    } else if (who === 'aliens') {
+      eye(p, 0, .49 * k, .215 * k, .055 * k, 0, -.2, .9);                                                // a third eye
+      for (const x of S2) { lathe(p.body, [[.018 * k, 0], [.018 * k, .3 * k]], x * .3 * k, .38 * k, 0, 6); sphere(p.body, x * .3 * k, .7 * k, 0, .045 * k, 10); }
+    } else if (who === 'astronauts') {
+      for (const x of S2) sphere(p.white, x * .34 * k, .37 * k, 0, .075 * k, 10);                         // headset
+      lathe(p.white, [[.345 * k, .02 * k], [.372 * k, .06 * k], [.345 * k, .1 * k]]);
+      for (let i = 0; i < 4; i++) sphere(p.black, (.3 - .06 * i) * k, (.28 - .027 * i) * k, (.12 + .07 * i) * k, .018 * k, 6);
+      box(p.white, 0, .3 * k, -.3 * k, .3 * k, .3 * k, .14 * k, 0);
+    }
+  }
+  const TEAMS = { catsdogs: ['cats', 'dogs'], ninjas: ['ninjas', 'samurai'], space: ['aliens', 'astronauts'] };
+  const CLASSIC_EXTRA = [null, [[.52, .60, .13], [.60, .72, .165], [.72, .82, .12]], [[.27, .9, .22], [.9, 1.05, .12]], [[.96, 1.06, .05]], [[.8, .91, .28]],
+    [[1.02, 1.1, .24], [1.08, 1.19, .06]], [[1.11, 1.33, .06], [1.2, 1.27, .09]]];
+  const CLASSIC_PROFILE = [null, P_PAWN, P_KNIGHT, P_BISHOP, P_ROOK, P_QUEEN, P_KING];
+  const BLOB_HATS = [null, [[.4, .56, .07]], [[.5, .76, .22]], [[.5, .56, .31], [.56, .78, .23], [.78, 1.09, .1]], [[.48, .86, .25]], [[.5, .77, .3]], [[.5, .74, .25], [.74, .98, .1]]];
+  const BLOB_TOP = [0, 0.56, 0.76, 1.09, 0.86, 0.77, 0.98];
+  /** Returns { w: [type] -> coloured parts, b: the same for the other side, shape, height, radius, faceCamera } */
+  function buildSet(name) {
+    const blob = name === 'blobs' || !!TEAMS[name], classic = !blob;
+    const set = { w: [null], b: [null], shape: [null], height: [0], radius: [0], faceCamera: name !== 'classic', knightTurn: blob ? 0 : 0.95, scale: blob ? 1.2 : 1 };
+    const fresh = () => ({ body: [], white: [], black: [], gold: [], pink: [], red: [], shade: [] });
+    for (let t = 1; t <= 6; t++) {
+      const k = t === 1 ? 0.8 : 1;
+      const make = (who) => { const p = fresh(); if (classic) classicPiece(t, p, name === 'googly'); else { blobPiece(t, p); if (who) costume(who, p, k); } return p; };
+      if (TEAMS[name]) { set.w.push(make(TEAMS[name][0])); set.b.push(make(TEAMS[name][1])); } else { const p = make(null); set.w.push(p); set.b.push(p); }
+      if (blob) {
+        set.shape.push(shapeTable(BLOB.map((q) => [q[0] * k, q[1] * k]), BLOB_HATS[t].concat([[.1, .5 * k, TEAMS[name] || t === 2 ? .36 * k : 0]])));
+        set.height.push(BLOB_TOP[t] + 0.02); set.radius.push(0.4);
+      } else {
+        set.shape.push(shapeTable(CLASSIC_PROFILE[t], CLASSIC_EXTRA[t]));
+        set.height.push([0, 0.83, 1.06, 1.07, 0.92, 1.2, 1.34][t]); set.radius.push([0, 0.31, 0.33, 0.32, 0.33, 0.35, 0.36][t]);
+      }
+    }
+    return set;
   }
 
   const VS = 'attribute vec3 aPos,aN;uniform mat4 uVP,uM;varying vec3 vN,vP;void main(){vec4 p=uM*vec4(aPos,1.);vP=p.xyz;vN=mat3(uM)*aN;gl_Position=uVP*p;}';
@@ -204,10 +272,11 @@
 
   const hex = (h) => { h = h.trim().replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); const v = parseInt(h, 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const DISCO = [[1, .2, .6], [.2, .8, 1], [1, .84, .2], [.5, 1, .4], [.7, .4, 1]];
   const EL0 = 0.7, DIST = 16.4, FOV = 0.56;
 
   const B = {
-    ok: false, canvas: null, gl: null, st: null, az: 0, el: EL0, camAnim: null, slide: null, drag: null, pending: false, skipSlide: false, colors: null, vp: null, eye: null,
+    ok: false, pieceSet: 'classic', canvas: null, gl: null, st: null, az: 0, el: EL0, camAnim: null, slide: null, drag: null, pending: false, skipSlide: false, colors: null, vp: null, eye: null,
 
     init(canvas) {
       let gl = null;
@@ -230,7 +299,13 @@
       try {
         this.lit = prog(VS, FS); this.flat = prog(VS2, FS2);
         const buf = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { b, n: arr.length / 6 }; };
-        this.meshes = buildPieces().map((g) => (g ? buf(g) : null));
+        this.sets = {};
+        for (const name of ['classic', 'googly', 'blobs', 'catsdogs', 'ninjas', 'space']) {
+          const set = buildSet(name), done = new Map();
+          const upload = (p) => { if (!p) return null; if (!done.has(p)) { const o = {}; for (const key in p) if (p[key].length) o[key] = buf(p[key]); done.set(p, o); } return done.get(p); };
+          set.w = set.w.map(upload); set.b = set.b.map(upload);
+          this.sets[name] = set;
+        }
         const light = [], dark = [], up = [0, 1, 0];
         for (let i = 0; i < 64; i++) {
           const x = (i & 7) - 4, z = 3 - (i >> 3), g = ((i >> 3) + (i & 7)) % 2 === 0 ? dark : light;
@@ -250,9 +325,11 @@
 
     refreshSkin() {
       const cs = getComputedStyle(document.body), g = (n) => hex(cs.getPropertyValue(n));
-      this.colors = { light: g('--light'), dark: g('--dark'), edge: g('--edge'), w: g('--wf'), b: g('--bf'), neon: document.body.dataset.skin === 'midnight' };
+      this.colors = { light: g('--light'), dark: g('--dark'), edge: g('--edge'), w: g('--wf'), b: g('--bf'), neon: ['midnight', 'space', 'disco'].includes(document.body.dataset.skin), disco: document.body.dataset.skin === 'disco', space: document.body.dataset.skin === 'space' };
       this.request();
     },
+
+    setPieces(name) { this.pieceSet = this.sets && this.sets[name] ? name : 'classic'; this.request(); },
 
     /** st: { board (64 ints), orient 'w'|'b', last {from,to} as indexes or null, sel, targets Map(index -> isCapture), hint [a,b] or null, check index or -1 } */
     setState(st) {
@@ -308,19 +385,19 @@
         const t = -o[1] / d[1], x = o[0] + t * d[0], z = o[2] + t * d[2], f = Math.floor(x + 4), r = Math.floor(4 - z);
         if (f >= 0 && f < 8 && r >= 0 && r < 8) res.plane = r * 8 + f;
       }
-      let best = Infinity;
+      let best = Infinity; const set = this.sets[this.pieceSet];
       for (let i = 0; i < 64; i++) {
         const v = this.st.board[i]; if (!v || i === skip) continue;
-        const t = Math.abs(v), px = (i & 7) - 3.5, pz = 3.5 - (i >> 3), rad = RADIUS[t], h = HEIGHT[t];
+        const t = Math.abs(v), px = (i & 7) - 3.5, pz = 3.5 - (i >> 3), sc = set.scale, rad = set.radius[t] * sc, h = set.height[t] * sc;
         const ox = o[0] - px, oz = o[2] - pz, a = d[0] * d[0] + d[2] * d[2], b = 2 * (ox * d[0] + oz * d[2]), c = ox * ox + oz * oz - rad * rad;
         const disc = b * b - 4 * a * c; if (disc < 0 || a < 1e-9) continue;
-        const root = Math.sqrt(disc), t0 = (-b - root) / (2 * a), t1 = (-b + root) / (2 * a), shape = SHAPE[t];
+        const root = Math.sqrt(disc), t0 = (-b - root) / (2 * a), t1 = (-b + root) / (2 * a), shape = set.shape[t];
         if (t0 > best || t1 < 0) continue;
         for (let k = 0; k <= 24; k++) {                      // walk through the piece's space and compare with its real outline
           const tt = t0 + (t1 - t0) * k / 24, y = o[1] + tt * d[1];
           if (y < 0) break;
           if (y > h) continue;
-          const hx = ox + tt * d[0], hz = oz + tt * d[2], lim = shape[Math.min(71, Math.floor(y / 0.02))] + 0.035;
+          const hx = ox + tt * d[0], hz = oz + tt * d[2], lim = shape[Math.min(71, Math.floor(y / sc / 0.02))] * sc + 0.035;
           if (hx * hx + hz * hz <= lim * lim) { if (tt > 0 && tt < best) { best = tt; res.piece = i; } break; }
         }
       }
@@ -359,7 +436,17 @@
       gl.uniformMatrix4fv(P.u.uVP, false, vp); gl.uniform3fv(P.u.uEye, this.eye);
       gl.uniform3fv(P.u.uL1, rot([0.45, 1, 0.55])); gl.uniform3fv(P.u.uL2, rot([-0.6, 0.5, -0.5]));
       const lit = (m, color, spec, M) => { bind(m, true); gl.uniformMatrix4fv(P.u.uM, false, M || ID); gl.uniform3fv(P.u.uColor, color); gl.uniform1f(P.u.uSpec, spec); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
-      lit(this.frame, col.edge, 0.08); lit(this.light, col.light, 0.05); lit(this.dark, col.dark, 0.05);
+      // animated stages: the disco floor flashes and everyone dances; in space everything floats
+      const T = now / 1000, party = !this.noAnim && (col.disco || col.space);
+      if (party) again = true;
+      lit(this.frame, col.edge, 0.08);
+      if (col.disco) {
+        const beat = this.noAnim ? 0 : Math.floor(T * 1.7);
+        for (let i = 0; i < 64; i++) {
+          const c = DISCO[(beat + i * 7 + (i >> 3) * 3) % 5], dim = ((i >> 3) + (i & 7)) % 2 === 0 ? 0.5 : 1;
+          lit(this.unit, [c[0] * dim, c[1] * dim, c[2] * dim], 0.25, modelMat((i & 7) - 3.5, 0, 3.5 - (i >> 3)));
+        }
+      } else { lit(this.light, col.light, 0.05); lit(this.dark, col.dark, 0.05); }
 
       // --- where every piece stands right now ---
       const items = [];
@@ -370,7 +457,12 @@
         let x = (i & 7) - 3.5, z = 3.5 - (i >> 3), y = 0;
         if (this.drag && this.drag.sq === i) { x = this.drag.x; z = this.drag.z; y = 0.3; }
         else if (sl && sl.sq === i) { const fx = (sl.from & 7) - 3.5, fz = 3.5 - (sl.from >> 3); x = fx + (x - fx) * sl.k; z = fz + (z - fz) * sl.k; y = Math.sin(sl.k * Math.PI) * 0.18; }
-        items.push({ v, x, y, z });
+        let turn = 0;
+        if (party && !(this.drag && this.drag.sq === i)) {
+          if (col.disco) { const ph = T * 5.3 + i * 1.7; y += Math.abs(Math.sin(ph)) * 0.08; turn = Math.sin(ph) * 0.22; }
+          else y += 0.07 + 0.045 * Math.sin(T * 1.4 + i * 1.3);
+        }
+        items.push({ v, x, y, z, turn });
       }
 
       // --- flat overlays on the board: highlights, move markers, shadows ---
@@ -388,7 +480,14 @@
 
       // --- pieces --- (knights turn a little so their profile shows)
       P = this.lit; gl.useProgram(P.p); gl.disable(gl.BLEND); gl.depthMask(true);
-      for (const it of items) lit(this.meshes[Math.abs(it.v)], it.v > 0 ? col.w : col.b, it.v > 0 ? 0.3 : 0.55, modelMat(it.x, it.y, it.z, (it.v > 0 ? Math.PI : 0) + (Math.abs(it.v) === 2 ? 0.95 : 0)));
+      const set = this.sets[this.pieceSet], tint = { white: [1, 1, 1], black: [.06, .06, .07], gold: [.96, .72, .17], pink: [.96, .45, .62], red: [.78, .16, .16] };
+      for (const it of items) {
+        const t = Math.abs(it.v), parts = (it.v > 0 ? set.w : set.b)[t], base = it.v > 0 ? col.w : col.b;
+        tint.shade = [base[0] * .5, base[1] * .5, base[2] * .5];
+        // the funny sets turn to look at whoever is watching; classic pieces face their opponent
+        const M = modelMat(it.x, it.y, it.z, (set.faceCamera ? this.az : (it.v > 0 ? Math.PI : 0)) + (t === 2 ? set.knightTurn : 0) + it.turn, set.scale, set.scale, set.scale);
+        for (const key in parts) lit(parts[key], key === 'body' ? base : tint[key], key === 'body' ? (it.v > 0 ? 0.3 : 0.55) : 0.5, M);
+      }
       if (again) this.request();
     },
   };
