@@ -13,6 +13,7 @@ no internet needed once it is running.
 - **Watch** any game in progress.
 - Switch between a **2D** board and a tilted **3D** board, with five **skins**. Each device remembers its choice.
 - **Flip board** rotates the board half a turn; the pieces stay upright.
+- **Castling:** move the king two squares toward the rook, or put the king on the rook. Either works, by tap or drag.
 - Hints and undo against the computer; draw offers, resign and rematch (colors swap) against a classmate.
 
 ## Running it (Windows)

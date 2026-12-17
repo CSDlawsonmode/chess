@@ -279,6 +279,11 @@
       const t = Chess.sqIndex(m.to);
       if (!S.targets.has(t)) S.targets.set(t, []);
       S.targets.get(t).push(m);
+      // Castling can also be played by putting the king on its own rook, as many chess sites allow.
+      if (Math.abs(S.game.board[i]) === 6 && Math.abs((t & 7) - (i & 7)) === 2) {
+        const rookSq = (i & 56) + ((t & 7) > (i & 7) ? 7 : 0);
+        if (!S.targets.has(rookSq)) S.targets.set(rookSq, [m]);
+      }
     }
     renderBoard();
   }
@@ -465,6 +470,8 @@
     const plane = planeSquare(x, y), piece = standingPiece(x, y, skip);
     if (piece >= 0 && S.targets.has(piece)) return piece;      // capturing the piece you pointed at
     if (plane >= 0 && S.targets.has(plane)) return plane;      // moving to a highlighted square
+    // a piece you cannot move must not block the one standing behind it
+    if (piece >= 0 && plane >= 0 && piece !== plane && !movable(piece) && movable(plane)) return plane;
     return piece >= 0 ? piece : plane;
   }
   $('.boardwrap').addEventListener('pointerdown', (e) => {
