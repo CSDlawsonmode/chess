@@ -237,6 +237,6 @@ body[data-arctheme="wood"] #arc .arcstage { --stage-bg: #cdb894; }
 .alog { font-size: 14px; color: var(--muted); max-height: 160px; overflow: auto; }
 .alog:empty { display: none; }
 .player .aux { margin-left: auto; font-weight: 700; color: var(--muted); }
-#arc.cards .arcwrap { width: min(96vw, 940px); }
+#arc.cards .arcwrap { width: min(96vw, 780px); }
 #arc.cards .arcstage { aspect-ratio: 16 / 10.4; }
 .hidden-canvas { display: none; }

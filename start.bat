@@ -1,5 +1,5 @@
 @echo off
-title Classroom Chess
+title Classroom Games
 cd /d "%~dp0"
 
 where py >nul 2>nul

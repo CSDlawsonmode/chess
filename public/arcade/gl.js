@@ -15,7 +15,7 @@
     'float u=aPos.x+.5;vUv=vec2(uBack>.5?1.-u:u,(aPos.z+.7)/1.4);gl_Position=uVP*p;}';
   const FT = 'precision mediump float;varying vec2 vUv;varying vec3 vN,vP;uniform sampler2D uTex;uniform vec4 uRect;uniform vec3 uEye,uL1,uL2,uGlow;uniform float uDim;' +
     'void main(){vec3 n=normalize(vN);vec3 v=normalize(uEye-vP);vec4 t=texture2D(uTex,uRect.xy+vUv*uRect.zw);float d=max(dot(n,uL1),0.)*.4+max(dot(n,uL2),0.)*.1;' +
-    'vec3 h=normalize(uL1+v);float s=pow(max(dot(n,h),0.),36.)*.18;vec3 c=t.rgb*(.62+d)*uDim+uGlow+vec3(s);gl_FragColor=vec4(c,1.);}';
+    'vec3 h=normalize(uL1+v);float s=pow(max(dot(n,h),0.),36.)*.18;vec3 c=t.rgb*(.78+d)*uDim+uGlow+vec3(s);gl_FragColor=vec4(c,1.);}';
 
   // rotation about x then y then z, then translate: M = T * Ry * Rx * Rz * S
   function trs(x, y, z, ry, rx, rz, sx, sy, sz) {

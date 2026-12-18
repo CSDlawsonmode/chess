@@ -148,7 +148,7 @@ def state_payload(room, role):
             'names': {c: (pl[c]['name'] if pl[c] else None) for c in 'wb'},
             'connected': {c: bool(pl[c] and (pl[c].get('bot') or pl[c]['q'] is not None)) for c in 'wb'},
             'result': room['result'], 'reason': room['reason'], 'rematch': room['rematch'], 'spectators': watching(room),
-            'bot': bool(room['bot'])}
+            'bot': bool(room['bot']), 'botSeat': room['bot']['seat'] if room['bot'] else None}
     if room['kind'] != 'chess':
         base.update(view=g.view(role), turn=g.turn, moves=g.summary()['moves'])
         return base

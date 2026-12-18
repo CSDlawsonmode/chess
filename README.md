@@ -1,6 +1,6 @@
-# Classroom Chess
+# Classroom Games
 
-A chess game students play in a web browser over the school's local network. One computer runs a small
+Chess plus six more games (Connect Four, Reversi, Checkers, Crazy Eights, Color Rush and Solitaire) that students play in a web browser over the school's local network. One computer runs a small
 Python program; everyone else just opens a web address. Nothing to install on student devices, no accounts,
 no internet needed once it is running.
 
@@ -23,6 +23,24 @@ no internet needed once it is running.
 - **Flip board** turns the board to the other side (in 3D the camera swings round).
 - **Castling:** move the king two squares toward the rook, or put the king on the rook. Either works, by tap or drag.
 - Hints and undo against the computer; draw offers, resign and rematch (colors swap) against a classmate.
+
+## The other games
+
+Pick a game on the home screen. Every one has a flat 2D view and a lit WebGL 3D view (drag to orbit, double-click to reset).
+
+| Game | Players | Notes |
+| --- | --- | --- |
+| Connect Four | vs computer, vs classmate, hot-seat | Six computer levels. |
+| Reversi | same | Passes happen automatically when a player has no move. |
+| Checkers | same | Forced jumps, kings, 80 quiet moves is a draw. |
+| Crazy Eights | vs computer (Easy/Smart) or a classmate | Eights are wild. Hands are kept on the server, so nobody can peek. |
+| Color Rush | same | An original Uno-style card game. Each color also has a shape for color-blind players. No Mattel art or branding. |
+| Solitaire | alone | Klondike, draw 1 or 3, undo, tap-to-play, drag and drop, auto-finish. |
+
+Online games work like chess: create a game, the other player joins from the Open games list or types the 4-digit code,
+and anyone else can Watch. When a game ends, **Play again** swaps seats. Board games against the computer run in the
+student's own browser and cannot be watched; card games against the computer run on the server and can be.
+A code only joins the game it was made for.
 
 ## Running it (Windows)
 
@@ -70,6 +88,8 @@ To use a different port: `start.bat 8080` or `python3 server.py 8080`.
 | `public/app.js`, `index.html`, `style.css`, `pieces.js` | The page, the 2D board, skins and 2D piece artwork. |
 | `public/board3d.js` | The 3D board: a small WebGL renderer with no libraries. The piece models are generated in this file from outlines. |
 | `public/names.json` | Word lists for the random player names. |
+| `games/` | Server-side rules for the other games (`board.py`, `cards.py`). The board-game rules also exist in JavaScript in `public/arcade/` and were cross-checked over ~31,000 random moves. |
+| `public/arcade/` | The shared search AI, 3D scene (`gl.js`), board views, card tables and the game screens. |
 | `tests/test_engine.py` | Checks the Python rules engine against published reference counts: `python tests/test_engine.py` |
 
 Online games use room codes made of digits only. Rooms that nobody is using are removed automatically.

@@ -189,7 +189,7 @@
   const isPlayer = () => A.mode !== 'online' || A.my === 1 || A.my === 2;
   function renderPanel() {
     if (!A.adapter || !A.id) return;
-    renderBars();
+    renderBars(); $('#a-top').classList.toggle('hidden', A.mode === 'solo'); $('#a-bottom .aux').textContent = A.mode === 'solo' ? '' : $('#a-bottom .aux').textContent;
     const online = A.mode === 'online', st = online && A.online ? A.online.state : null;
     const vis = (id, on) => $(id).classList.toggle('hidden', !on);
     $('#a-status').innerHTML = ''; const t = A.adapter.statusText ? A.adapter.statusText() : { main: '' };
@@ -204,7 +204,7 @@
     } else ri.classList.add('hidden');
     vis('#a-again', !!A.over && isPlayer()); $('#a-again').textContent = online ? 'Rematch' : 'Play again';
     const canHelp = (A.mode === 'ai' || A.mode === 'local') && !A.over && A.adapter.hint;
-    vis('#a-hint', !!canHelp); vis('#a-undo', (A.mode === 'ai' || A.mode === 'local') && !!A.adapter.undo);
+    vis('#a-hint', !!canHelp); vis('#a-undo', (A.mode === 'ai' || A.mode === 'local' || A.mode === 'solo') && !!A.adapter.undo);
     vis('#a-view', A.stage.mode() === '3d');
     vis('#a-resign', online && isPlayer() && st && st.status === 'playing' || (A.mode === 'ai' && !A.over && !!A.adapter.resignable));
     $('#a-menu').textContent = online ? (st && st.status === 'waiting' ? 'Cancel game' : 'Leave game') : 'Main menu';
@@ -223,7 +223,13 @@
     reset(); try { sessionStorage.removeItem('cc.arc'); } catch (e) { /* ignore */ }
     A.id = null; closeModal(); CC.show('home'); pollLobby();
   }
+  async function startBotRoom(id) {
+    const pref = $('.seg[data-key="arc.aiSide"]').dataset.value;
+    try { connectOnline(await api('/api/create', { name: CC.getName(), color: sideRole(pref), kind: id, bot: A.level })); }
+    catch (e) { toast(e.message); }
+  }
   function startAI(id) {
+    if (GAMES[id].kind === 'cards') return startBotRoom(id);
     reset(); A.mode = 'ai'; A.id = id;
     const pref = $('.seg[data-key="arc.aiSide"]').dataset.value;
     A.human = pref === 'first' ? 1 : pref === 'second' ? 2 : (Math.random() < 0.5 ? 1 : 2);
@@ -261,6 +267,7 @@
     const o = A.online; o.got = true; o.state = st; A.netDown = false;
     A.my = seatOf(st.you); A.orient = A.my === 2 ? 2 : 1;
     A.names = { 1: st.names.w || '…', 2: st.names.b || '…' };
+    if (st.botSeat) A.names[seatOf(st.botSeat)] += ' (computer)';
     A.over = st.status === 'over' ? { result: st.result, reason: st.reason } : null;
     A.adapter.onState(st);
     if (A.over) {
@@ -276,6 +283,7 @@
 
   // ---- the end-of-game box
   function overTexts() {
+    const custom = A.adapter.overTexts && A.adapter.overTexts(); if (custom) return custom;
     const r = A.over.result, w = r === '1-0' ? 1 : r === '0-1' ? 2 : 0, g = GAMES[A.id];
     const who = (n) => (A.mode === 'online' || A.mode === 'ai' ? A.names[n] : g.seats[n - 1]);
     if (!w) return { title: 'It is a draw', msg: 'Nobody wins this one.' };

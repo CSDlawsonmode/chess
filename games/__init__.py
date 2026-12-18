@@ -1,14 +1,16 @@
 """Game registry. Every game here exposes: turn, move(role, mv), status(), view(role), summary(), and optionally bot_turn()."""
-from . import board
+from . import board, cards
 
 BOARD = ('connect4', 'reversi', 'checkers')
-CARDS = ()          # filled in once the card games are loaded below
+CARDS = ('crazy8', 'colorrush')
 LABELS = {'chess': ('White', 'Black'), **board.LABELS}
 
 
 def make(kind):
     if kind in BOARD:
         return board.make(kind)
+    if kind in CARDS:
+        return cards.make(kind)
     raise KeyError(kind)
 
 
