@@ -68,6 +68,7 @@
   function show(screen) {
     $('#home').classList.toggle('hidden', screen !== 'home');
     $('#game').classList.toggle('hidden', screen !== 'game');
+    $('#arc').classList.toggle('hidden', screen !== 'arc');
   }
 
   // ================= look: 2D / 3D and skins =================
@@ -157,13 +158,13 @@
     $('#level-blurb').textContent = AI.LEVELS[S.level].blurb;
   }
   async function joinGame(code, watch) {
-    try { connectOnline(await api('/api/join', { code, name: getName(), watch })); }
+    try { connectOnline(await api('/api/join', { code, name: getName(), watch, kind: 'chess' })); }
     catch (e) { toast(e.message); }
   }
   async function pollLobby() {
     if ($('#home').classList.contains('hidden')) return;
     let data;
-    try { data = await (await fetch('/api/lobby')).json(); }
+    try { data = await (await fetch('/api/lobby?kind=chess')).json(); }
     catch (e) { data = null; }
     const open = $('#open-list'), act = $('#active-list'); open.innerHTML = ''; act.innerHTML = '';
     if (!data) { open.append(el('li', 'empty', 'Cannot reach the chess server.')); return; }
@@ -724,4 +725,7 @@
   try { resume = JSON.parse(sessionStorage.getItem('cc.online')); } catch (e) { /* ignore */ }
   if (resume && resume.code && resume.token) connectOnline(resume);   // survive an accidental page refresh mid-game
   window.__chess = S; // handy for debugging from the console
+  // a few helpers the other games (arcade/app.js) share, so there is one name, one set of dialogs, one way to talk to the server
+  window.CC = { $, $$, el, store, toast, openModal, closeModal, confirmBox, api, show, getName, S, goHome, reduceMotion,
+    isHome: () => !$('#home').classList.contains('hidden'), hasName: () => !!S.name };
 })();

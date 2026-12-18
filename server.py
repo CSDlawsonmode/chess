@@ -39,6 +39,9 @@ ROOMS = {}
 LOCK = threading.RLock()     # guards ROOMS and everything inside a room
 
 
+import games as arcade          # the non-chess games
+
+
 # ---------- helpers ----------
 with open(os.path.join(PUBLIC, 'names.json'), encoding='utf-8') as _fh:
     NAMES = json.load(_fh)                      # the same word lists the browser uses
@@ -86,19 +89,42 @@ def lan_addresses():
 
 
 # ---------- rooms ----------
-def make_room(name, color_pref):
+def make_room(name, color_pref, kind='chess', vs_bot=None):
     code = new_code()
     if code is None:
         return None
     host = color_pref if color_pref in ('w', 'b') else secrets.choice('wb')
     tok = secrets.token_hex(12)
-    room = {'code': code, 'last_active': time.time(), 'host_left_at': None,
+    room = {'code': code, 'kind': kind, 'last_active': time.time(), 'host_left_at': None,
             'players': {'w': None, 'b': None}, 'spectators': {},
-            'game': Chess(), 'status': 'waiting', 'result': '*', 'reason': '', 'draw_offer': None,
-            'rematch': {'w': False, 'b': False}, 'last': None}
+            'game': Chess() if kind == 'chess' else arcade.make(kind), 'status': 'waiting', 'result': '*', 'reason': '', 'draw_offer': None,
+            'rematch': {'w': False, 'b': False}, 'last': None, 'bot': None}
     room['players'][host] = {'token': tok, 'name': name, 'q': None}
+    if vs_bot:                                              # a computer opponent that lives on the server (card games)
+        other = 'b' if host == 'w' else 'w'
+        room['players'][other] = {'token': None, 'name': random_name(), 'q': None, 'bot': True}
+        room['bot'] = {'seat': other, 'level': vs_bot}
+        room['status'] = 'playing'
+        bot_run(room)
     ROOMS[code] = room
     return room, tok, host
+
+
+def bot_run(room):
+    """Let the computer take its turns (a turn can be several moves, e.g. draw then play)."""
+    bot = room['bot']
+    if not bot:
+        return
+    g = room['game']
+    for _ in range(40):
+        if room['status'] != 'playing' or g.turn != bot['seat']:
+            break
+        if not g.bot_move(bot['level']):
+            break
+        over, result, reason = g.status()
+        if over:
+            finish(room, result, reason)
+            break
 
 
 def find_client(room, tok):
@@ -118,13 +144,17 @@ def watching(room):
 
 def state_payload(room, role):
     g, pl = room['game'], room['players']
-    return {'code': room['code'], 'you': role, 'status': room['status'],
+    base = {'code': room['code'], 'kind': room['kind'], 'you': role, 'status': room['status'],
             'names': {c: (pl[c]['name'] if pl[c] else None) for c in 'wb'},
-            'connected': {c: bool(pl[c] and pl[c]['q'] is not None) for c in 'wb'},
-            'fen': g.fen(), 'turn': 'w' if g.turn == 1 else 'b', 'history': g.san_list(), 'last': room['last'],
-            'check': room['status'] == 'playing' and g.in_check(),
-            'result': room['result'], 'reason': room['reason'], 'drawOffer': room['draw_offer'],
-            'rematch': room['rematch'], 'spectators': watching(room)}
+            'connected': {c: bool(pl[c] and (pl[c].get('bot') or pl[c]['q'] is not None)) for c in 'wb'},
+            'result': room['result'], 'reason': room['reason'], 'rematch': room['rematch'], 'spectators': watching(room),
+            'bot': bool(room['bot'])}
+    if room['kind'] != 'chess':
+        base.update(view=g.view(role), turn=g.turn, moves=g.summary()['moves'])
+        return base
+    base.update(fen=g.fen(), turn='w' if g.turn == 1 else 'b', history=g.san_list(), last=room['last'],
+                check=room['status'] == 'playing' and g.in_check(), drawOffer=room['draw_offer'])
+    return base
 
 
 def sse(room, role):
@@ -168,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == '/api/info':
                 return self.send_json(200, {'urls': ['http://%s:%d' % (ip, PORT) for ip in lan_addresses()], 'port': PORT})
             if url.path == '/api/lobby':
-                return self.lobby()
+                return self.lobby(parse_qs(url.query))
             if url.path == '/api/events':
                 return self.events(parse_qs(url.query))
             if url.path.startswith('/api/'):
@@ -179,17 +209,21 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
-    def lobby(self):
+    def lobby(self, qs):
+        kind = (qs.get('kind') or ['chess'])[0]
         open_games, active = [], []
         with LOCK:
             for r in ROOMS.values():
+                if r['kind'] != kind:
+                    continue
                 pl = r['players']
                 if r['status'] == 'waiting':
                     host_color = 'w' if pl['w'] else 'b'
                     open_games.append({'code': r['code'], 'host': pl[host_color]['name'], 'hostColor': host_color})
                 elif r['status'] == 'playing':
+                    moves = len(r['game'].history) if kind == 'chess' else r['game'].summary()['moves']
                     active.append({'code': r['code'], 'white': pl['w']['name'], 'black': pl['b']['name'],
-                                   'moves': len(r['game'].history), 'watching': watching(r)})
+                                   'moves': moves, 'watching': watching(r), 'bot': bool(r['bot'])})
         self.send_json(200, {'open': open_games, 'active': active})
 
     def events(self, qs):
@@ -287,28 +321,38 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/create':
             if len(ROOMS) >= MAX_ROOMS:
                 return 503, {'error': 'Server is full. Try again in a bit.'}
-            made = make_room(clean_name(body.get('name')), body.get('color'))
+            kind = str(body.get('kind') or 'chess')
+            if kind != 'chess' and not arcade.known(kind):
+                return 400, {'error': 'Unknown game.'}
+            bot = body.get('bot')
+            bot = bot if (kind != 'chess' and type(bot) is int and 1 <= bot <= 6) else None
+            made = make_room(clean_name(body.get('name')), body.get('color'), kind, bot)
             if not made:
                 return 503, {'error': 'No room codes left.'}
             room, tok, color = made
-            return 200, {'code': room['code'], 'token': tok, 'color': color}
+            return 200, {'code': room['code'], 'token': tok, 'color': color, 'kind': room['kind']}
 
         room = ROOMS.get(str(body.get('code') or ''))
         if not room:
             return 404, {'error': 'That game no longer exists.'}
 
         if path == '/api/join':
+            want = body.get('kind')
+            if want and want != room['kind']:
+                titles = {'chess': 'Chess', 'connect4': 'Connect Four', 'reversi': 'Reversi', 'checkers': 'Checkers',
+                          'crazy8': 'Crazy Eights', 'colorrush': 'Color Rush'}
+                return 409, {'error': 'That code is for a game of %s. Pick %s on the home screen to join it.' % (titles.get(room['kind'], room['kind']), titles.get(room['kind'], 'that game'))}
             name, tok = clean_name(body.get('name')), secrets.token_hex(12)
             seat = 'w' if not room['players']['w'] else ('b' if not room['players']['b'] else None)
             if seat and not body.get('watch'):
                 room['players'][seat] = {'token': tok, 'name': name, 'q': None}
                 room['status'] = 'playing'
                 broadcast(room)
-                return 200, {'code': room['code'], 'token': tok, 'color': seat}
+                return 200, {'code': room['code'], 'token': tok, 'color': seat, 'kind': room['kind']}
             if room['status'] == 'waiting':
                 return 409, {'error': 'Nobody is playing yet.'}
             room['spectators'][tok] = {'name': name, 'q': None}
-            return 200, {'code': room['code'], 'token': tok, 'color': 's'}
+            return 200, {'code': room['code'], 'token': tok, 'color': 's', 'kind': room['kind']}
 
         role, me = find_client(room, str(body.get('token') or ''))
         if not me:
@@ -321,8 +365,18 @@ class Handler(BaseHTTPRequestHandler):
                 return 403, {'error': 'Spectators cannot move.'}
             if room['status'] != 'playing':
                 return 409, {'error': 'The game is not in progress.'}
-            if ('w' if game.turn == 1 else 'b') != role:
+            if ('w' if game.turn == 1 else 'b') != role if room['kind'] == 'chess' else game.turn != role:
                 return 409, {'error': 'Not your turn.'}
+            if room['kind'] != 'chess':
+                if not game.move(role, body.get('move')):
+                    return 400, {'error': 'That move is not allowed.'}
+                over, result, reason = game.status()
+                if over:
+                    finish(room, result, reason)
+                else:
+                    bot_run(room)
+                broadcast(room)
+                return 200, {'ok': True}
             rec = game.move(body.get('from'), body.get('to'), body.get('promotion'))
             if not rec:
                 return 400, {'error': 'Illegal move.'}
@@ -348,6 +402,8 @@ class Handler(BaseHTTPRequestHandler):
             if room['status'] == 'playing':
                 if a == 'resign':
                     finish(room, '0-1' if role == 'w' else '1-0', 'resignation')
+                elif a in ('offerDraw', 'acceptDraw', 'declineDraw') and room['kind'] != 'chess':
+                    return 400, {'error': 'Not available in this game.'}
                 elif a == 'offerDraw':
                     if not room['draw_offer']:
                         room['draw_offer'] = role
@@ -361,11 +417,16 @@ class Handler(BaseHTTPRequestHandler):
                     return 400, {'error': 'Unknown action.'}
             elif room['status'] == 'over' and a == 'rematch':
                 room['rematch'][role] = True
+                if room['bot']:
+                    room['rematch'][room['bot']['seat']] = True
                 if room['rematch']['w'] and room['rematch']['b']:     # swap colors and go again
                     pl = room['players']
                     pl['w'], pl['b'] = pl['b'], pl['w']
-                    room.update(game=Chess(), status='playing', result='*', reason='', draw_offer=None,
-                                rematch={'w': False, 'b': False}, last=None)
+                    if room['bot']:
+                        room['bot']['seat'] = 'b' if room['bot']['seat'] == 'w' else 'w'
+                    room.update(game=Chess() if room['kind'] == 'chess' else arcade.make(room['kind']), status='playing', result='*',
+                                reason='', draw_offer=None, rematch={'w': False, 'b': False}, last=None)
+                    bot_run(room)
             else:
                 return 409, {'error': 'Not available right now.'}
             broadcast(room)
@@ -381,7 +442,7 @@ def housekeeping():
         with LOCK:
             for code, r in list(ROOMS.items()):
                 clients = [r['players']['w'], r['players']['b']] + list(r['spectators'].values())
-                anyone = any(c and c['q'] is not None for c in clients)
+                anyone = any(c and c['q'] is not None for c in clients if not c.get('bot'))
                 if (r['status'] == 'waiting' and r['host_left_at'] and now - r['host_left_at'] > WAITING_GRACE) \
                         or (now - r['last_active'] > ROOM_IDLE and not anyone) \
                         or now - r['last_active'] > 24 * 3600:

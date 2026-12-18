@@ -567,5 +567,6 @@
       if (again) this.request();
     },
   };
+  B.kit = { persp, lookAt, mul, invert, norm, sub, modelMat, tri, quad, lathe, sphere, box, hex, ease, VS, FS, VS2, FS2 };
   window.Board3D = B;
 })();
