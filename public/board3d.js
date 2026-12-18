@@ -53,8 +53,9 @@
   function quad(g, a, b, c, d, na, nb, nc, nd) { tri(g, a, b, c, na, nb, nc); tri(g, a, c, d, na, nc, nd); }
 
   /** Spin an outline of [radius, height] points around the vertical axis. Repeat a point to make a sharp edge. */
-  function lathe(g, pts, ox, oy, oz, segs) {
+  function lathe(g, pts, ox, oy, oz, segs, arc) {
     ox = ox || 0; oy = oy || 0; oz = oz || 0; segs = segs || 28;
+    const A0 = arc ? arc[0] : 0, AS = (arc ? arc[1] - arc[0] : Math.PI * 2);       // arc: sweep only part of the way round (front is +z, angle pi/2)
     const n = pts.length, sn = [];
     for (let k = 0; k < n - 1; k++) {
       const dr = pts[k + 1][0] - pts[k][0], dy = pts[k + 1][1] - pts[k][1], l = Math.hypot(dr, dy);
@@ -66,7 +67,7 @@
       const n0 = blend(sn[k], k > 0 ? sn[k - 1] : null), n1 = blend(sn[k], k < n - 2 ? sn[k + 1] : null);
       const [r0, y0] = pts[k], [r1, y1] = pts[k + 1];
       for (let j = 0; j < segs; j++) {
-        const a0 = j / segs * Math.PI * 2, a1 = (j + 1) / segs * Math.PI * 2;
+        const a0 = A0 + j / segs * AS, a1 = A0 + (j + 1) / segs * AS;
         const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
         quad(g,
           [ox + r0 * c0, oy + y0, oz + r0 * s0], [ox + r1 * c0, oy + y1, oz + r1 * s0], [ox + r1 * c1, oy + y1, oz + r1 * s1], [ox + r0 * c1, oy + y0, oz + r0 * s1],
@@ -219,12 +220,6 @@
     } else if (who === 'dogs') {
       for (const x of S2) { sphere(p.shade, x * .33 * k, .33 * k, .03 * k, .085 * k, 10); sphere(p.shade, x * .34 * k, .22 * k, .05 * k, .075 * k, 10); }
       sphere(p.body, 0, .22 * k, .29 * k, .13 * k, 14); sphere(p.black, 0, .27 * k, .41 * k, .04 * k, 8); box(p.pink, 0, .15 * k, .4 * k, .06 * k, .02 * k, .07 * k, 0);
-    } else if (who === 'ninjas') {
-      lathe(p.black, [[.335 * k, .07 * k], [.355 * k, .15 * k], [.348 * k, .27 * k]]);                 // face mask
-      lathe(p.black, [[.29 * k, .44 * k], [.25 * k, .5 * k]]); sphere(p.black, .27 * k, .47 * k, -.06 * k, .045 * k, 8);   // headband and knot
-    } else if (who === 'samurai') {
-      for (const x of S2) { for (let i = 0; i < 3; i++) sphere(p.gold, x * (.07 + .035 * i) * k, (.452 + .02 * i) * k, (.27 - .012 * i) * k, .023 * k, 8); box(p.red, x * .36 * k, .3 * k, 0, .04 * k, .22 * k, .3 * k, 0); }
-      box(p.gold, 0, .15 * k, .325 * k, .2 * k, .1 * k, .03 * k, 0);                                    // stern brows, shoulder guards, chin plate
     } else if (who === 'aliens') {
       eye(p, 0, .49 * k, .215 * k, .055 * k, 0, -.2, .9);                                                // a third eye
       for (const x of S2) { lathe(p.body, [[.018 * k, 0], [.018 * k, .3 * k]], x * .3 * k, .38 * k, 0, 6); sphere(p.body, x * .3 * k, .7 * k, 0, .045 * k, 10); }
@@ -235,7 +230,81 @@
       box(p.white, 0, .3 * k, -.3 * k, .3 * k, .3 * k, .14 * k, 0);
     }
   }
-  const TEAMS = { catsdogs: ['cats', 'dogs'], ninjas: ['ninjas', 'samurai'], space: ['aliens', 'astronauts'] };
+  const TEAMS = { catsdogs: ['cats', 'dogs'], space: ['aliens', 'astronauts'] };
+
+  // ---------- Ninjas vs Samurai: little figures with their own models ----------
+  const fresh = () => ({ body: [], white: [], black: [], gold: [], pink: [], red: [], shade: [], skin: [], wood: [] });
+  const SIDES = [-1, 1], SQUARE = [Math.PI / 4, Math.PI / 4 + Math.PI * 2];
+  function addScaled(p, q, k) { for (const key in q) { const a = q[key], o = p[key]; for (let i = 0; i < a.length; i += 6) o.push(a[i] * k, a[i + 1] * k, a[i + 2] * k, a[i + 3], a[i + 4], a[i + 5]); } }
+  const pole = (g, x, z, h) => lathe(g, [[.017, 0], [.017, h], [0, h + .012]], x, 0, z, 6);
+  function ninja(q, hat) {                                              // one figure at full size, facing +z
+    lathe(q.shade, [[.29, 0], [.29, .05], [.25, .08], [0, .08]]);
+    lathe(q.body, [[.2, .08], [.21, .2], [.16, .42], [.19, .52], [.19, .57], [.13, .62], [.06, .64]]);
+    lathe(q.red, [[.166, .4], [.182, .425], [.166, .45]]);                                              // sash
+    for (const x of SIDES) { sphere(q.body, x * .2, .5, .02, .065, 10); sphere(q.body, x * .22, .4, .08, .055, 10); }
+    sphere(q.body, 0, .76, 0, .14, 16);                                                                 // hood
+    box(q.skin, 0, .765, .1, .17, .05, .09, 0);                                                         // the gap the eyes look out of
+    for (const x of SIDES) sphere(q.black, x * .04, .768, .147, .014, 6);
+    if (!hat) { lathe(q.red, [[.132, .805], [.12, .84]], 0, 0, 0, 16); sphere(q.red, 0, .82, -.135, .03, 8); box(q.red, .035, .74, -.155, .03, .14, .02, 0); box(q.red, -.03, .76, -.155, .03, .1, .02, 0); }
+  }
+  function crest(q, size) { for (const x of SIDES) for (let i = 0; i <= 12; i++) { const u = i / 3; sphere(q.gold, x * (.03 + .03 * u) * size, .88 + (.035 * u + .004 * u * u) * size, .125, (.026 - .003 * u) * Math.sqrt(size), 8); } }
+  function samurai(q, footSoldier) {
+    lathe(q.shade, [[.29, 0], [.29, .05], [.25, .08], [0, .08]]);
+    lathe(q.body, [[.22, .08], [.24, .2], [.19, .4], [.22, .5], [.22, .57], [.14, .62], [.06, .64]]);
+    lathe(q.shade, [[.2, .42], [.275, .3], [.255, .27]]);                                               // armour skirt
+    lathe(q.gold, [[.195, .4], [.207, .43], [.195, .46]]);                                              // belt
+    for (const x of SIDES) { box(q.shade, x * .26, .53, 0, .1, .13, .22, 0); sphere(q.body, x * .24, .4, .08, .055, 10); }
+    sphere(q.skin, 0, .75, 0, .12, 16);
+    for (const x of SIDES) { sphere(q.black, x * .042, .755, .116, .014, 6); box(q.black, x * .045, .79, .104, .055, .014, .03, x * .0); }   // eyes and stern brows
+    if (footSoldier) lathe(q.gold, [[.24, .8], [.24, .815], [0, .9]]);                                 // a foot soldier's flat hat
+    else {
+      lathe(q.body, [[.155, .78], [.15, .84], [.11, .9], [.05, .93], [0, .935]]);                       // helmet
+      lathe(q.shade, [[.155, .8], [.215, .72], [.2, .7]], 0, 0, 0, 18, [Math.PI * .88, Math.PI * 2.12]); // neck guard round the back and sides
+      sphere(q.gold, 0, .945, 0, .028, 8);
+    }
+  }
+  function horse(p, who) {
+    lathe(p.body, P_KNIGHT); extrude(p.body, HORSE, .15, .045);
+    for (const x of SIDES) sphere(p.black, x * .152, .78, .13, .022, 8);
+    if (who === 'ninja') { box(p.red, 0, .9, .02, .335, .05, .2, 0); sphere(p.red, 0, .9, -.14, .04, 8); }
+    else for (const x of SIDES) for (let i = 0; i <= 9; i++) sphere(p.gold, x * (.05 + .013 * i), .98 + .017 * i, .03, .03 - .0015 * i, 8);
+  }
+  function ninjaPiece(t) {
+    const p = fresh(), q = fresh();
+    if (t === 2) { horse(p, 'ninja'); return p; }
+    if (t === 4) {                                                                                       // rook: a pagoda hideout
+      lathe(p.shade, [[.33, 0], [.33, .1], [.2, .1]], 0, 0, 0, 4, SQUARE); lathe(p.body, [[.2, .1], [.2, .36]], 0, 0, 0, 4, SQUARE);
+      lathe(p.red, [[.35, .34], [.35, .36], [.17, .48]], 0, 0, 0, 4, SQUARE); lathe(p.body, [[.16, .47], [.16, .66]], 0, 0, 0, 4, SQUARE);
+      lathe(p.red, [[.29, .64], [.29, .66], [.13, .77]], 0, 0, 0, 4, SQUARE); lathe(p.body, [[.12, .76], [.12, .88]], 0, 0, 0, 4, SQUARE);
+      lathe(p.red, [[.23, .86], [.23, .88], [0, 1.02]], 0, 0, 0, 4, SQUARE); sphere(p.gold, 0, 1.04, 0, .04, 8);
+      return p;
+    }
+    ninja(q, t === 6);
+    if (t === 3) pole(q.wood, .28, .06, 1.12);                                                           // bishop: a long staff
+    if (t === 5) { sphere(q.black, 0, .9, -.05, .065, 10); for (const x of SIDES) box(q.gold, x * .33, .47, .1, .2, .17, .02, x * -.4); }   // queen: hair bun and two fans
+    if (t === 6) { lathe(q.wood, [[.25, .83], [.25, .85], [0, 1.0]]); box(q.black, .1, .72, -.16, .03, .46, .03, 0); box(q.gold, .1, .9, -.16, .09, .02, .05, 0); }   // king: straw hat, sword on his back
+    addScaled(p, q, [0, .72, 1, 1, 1, 1.05, 1.14][t]);
+    return p;
+  }
+  function samuraiPiece(t) {
+    const p = fresh(), q = fresh();
+    if (t === 2) { horse(p, 'samurai'); return p; }
+    if (t === 4) {                                                                                       // rook: a castle keep
+      lathe(p.shade, [[.35, 0], [.27, .3], [.22, .3]], 0, 0, 0, 4, SQUARE); lathe(p.white, [[.22, .3], [.22, .5]], 0, 0, 0, 4, SQUARE);
+      lathe(p.body, [[.37, .48], [.37, .5], [.18, .61]], 0, 0, 0, 4, SQUARE); lathe(p.white, [[.17, .6], [.17, .77]], 0, 0, 0, 4, SQUARE);
+      lathe(p.body, [[.31, .75], [.31, .77], [0, .96]], 0, 0, 0, 4, SQUARE);
+      for (const x of SIDES) sphere(p.gold, x * .04, .97, 0, .035, 8);
+      return p;
+    }
+    samurai(q, t === 1);
+    if (t === 1) { pole(q.wood, .29, .06, 1.25); sphere(q.gold, .29, 1.27, .06, .03, 6); }               // pawn: foot soldier with a spear
+    if (t === 3) { crest(q, .8); pole(q.wood, 0, -.2, 1.4); box(q.red, .13, 1.2, -.2, .24, .36, .015, 0); }   // bishop: a banner on his back
+    if (t === 5) { crest(q, .8); sphere(q.black, 0, .68, -.13, .1, 10); pole(q.wood, .3, .06, 1.15); box(q.white, .3, 1.24, .06, .02, .22, .07, 0); }   // queen: long hair and a pole-arm
+    if (t === 6) { crest(q, 1.7); pole(q.wood, .32, .1, .62); box(q.gold, .32, .72, .1, .22, .2, .02, 0); }   // king: huge crest and a war fan
+    addScaled(p, q, [0, .72, 1, 1, 1, 1.05, 1.14][t]);
+    return p;
+  }
+  const NINJA_TOP = [0, .66, 1.07, .92, 1.07, 1.03, 1.15], SAMURAI_TOP = [0, .66, 1.12, 1.1, 1.0, 1.16, 1.4];   // head height, ignoring thin poles
   const CLASSIC_EXTRA = [null, [[.52, .60, .13], [.60, .72, .165], [.72, .82, .12]], [[.27, .9, .22], [.9, 1.05, .12]], [[.96, 1.06, .05]], [[.8, .91, .28]],
     [[1.02, 1.1, .24], [1.08, 1.19, .06]], [[1.11, 1.33, .06], [1.2, 1.27, .09]]];
   const CLASSIC_PROFILE = [null, P_PAWN, P_KNIGHT, P_BISHOP, P_ROOK, P_QUEEN, P_KING];
@@ -243,14 +312,21 @@
   const BLOB_TOP = [0, 0.56, 0.76, 1.09, 0.86, 0.77, 0.98];
   /** Returns { w: [type] -> coloured parts, b: the same for the other side, shape, height, radius, faceCamera } */
   function buildSet(name) {
-    const blob = name === 'blobs' || !!TEAMS[name], classic = !blob;
+    const warriors = name === 'ninjas', blob = name === 'blobs' || !!TEAMS[name], classic = !blob && !warriors;
     const set = { w: [null], b: [null], shape: [null], height: [0], radius: [0], faceCamera: name !== 'classic', knightTurn: blob ? 0 : 0.95, scale: blob ? 1.2 : 1 };
-    const fresh = () => ({ body: [], white: [], black: [], gold: [], pink: [], red: [], shade: [] });
     for (let t = 1; t <= 6; t++) {
       const k = t === 1 ? 0.8 : 1;
       const make = (who) => { const p = fresh(); if (classic) classicPiece(t, p, name === 'googly'); else { blobPiece(t, p); if (who) costume(who, p, k); } return p; };
-      if (TEAMS[name]) { set.w.push(make(TEAMS[name][0])); set.b.push(make(TEAMS[name][1])); } else { const p = make(null); set.w.push(p); set.b.push(p); }
-      if (blob) {
+      if (warriors) { set.w.push(ninjaPiece(t)); set.b.push(samuraiPiece(t)); }
+      else if (TEAMS[name]) { set.w.push(make(TEAMS[name][0])); set.b.push(make(TEAMS[name][1])); } else { const p = make(null); set.w.push(p); set.b.push(p); }
+      if (warriors) {
+        const f = [0, .72, 1, 1, 1, 1.05, 1.14][t];
+        const table = (top, hat) => (t === 2 ? shapeTable(P_KNIGHT, CLASSIC_EXTRA[2].concat([[1.0, top, .12]])) : t === 4 ? shapeTable([], [[0, .5, .36], [.5, top, .27]])
+          : shapeTable([], [[0, .64 * f, .28 * f], [.64 * f, top, .19 * f]].concat(hat || [])));
+        set.shape.push(table(NINJA_TOP[t], t === 6 ? [[.94, 1.15, .29]] : null)); set.height.push(NINJA_TOP[t]); set.radius.push(0.38);
+        if (!set.shapeB) { set.shapeB = [null]; set.heightB = [0]; }
+        set.shapeB.push(table(SAMURAI_TOP[t])); set.heightB.push(SAMURAI_TOP[t]);
+      } else if (blob) {
         set.shape.push(shapeTable(BLOB.map((q) => [q[0] * k, q[1] * k]), BLOB_HATS[t].concat([[.1, .5 * k, TEAMS[name] || t === 2 ? .36 * k : 0]])));
         set.height.push(BLOB_TOP[t] + 0.02); set.radius.push(0.4);
       } else {
@@ -388,10 +464,10 @@
       let best = Infinity; const set = this.sets[this.pieceSet];
       for (let i = 0; i < 64; i++) {
         const v = this.st.board[i]; if (!v || i === skip) continue;
-        const t = Math.abs(v), px = (i & 7) - 3.5, pz = 3.5 - (i >> 3), sc = set.scale, rad = set.radius[t] * sc, h = set.height[t] * sc;
+        const t = Math.abs(v), px = (i & 7) - 3.5, pz = 3.5 - (i >> 3), sc = set.scale, rad = set.radius[t] * sc, h = (v < 0 && set.heightB ? set.heightB : set.height)[t] * sc;
         const ox = o[0] - px, oz = o[2] - pz, a = d[0] * d[0] + d[2] * d[2], b = 2 * (ox * d[0] + oz * d[2]), c = ox * ox + oz * oz - rad * rad;
         const disc = b * b - 4 * a * c; if (disc < 0 || a < 1e-9) continue;
-        const root = Math.sqrt(disc), t0 = (-b - root) / (2 * a), t1 = (-b + root) / (2 * a), shape = set.shape[t];
+        const root = Math.sqrt(disc), t0 = (-b - root) / (2 * a), t1 = (-b + root) / (2 * a), shape = (v < 0 && set.shapeB ? set.shapeB : set.shape)[t];
         if (t0 > best || t1 < 0) continue;
         for (let k = 0; k <= 24; k++) {                      // walk through the piece's space and compare with its real outline
           const tt = t0 + (t1 - t0) * k / 24, y = o[1] + tt * d[1];
@@ -480,7 +556,7 @@
 
       // --- pieces --- (knights turn a little so their profile shows)
       P = this.lit; gl.useProgram(P.p); gl.disable(gl.BLEND); gl.depthMask(true);
-      const set = this.sets[this.pieceSet], tint = { white: [1, 1, 1], black: [.06, .06, .07], gold: [.96, .72, .17], pink: [.96, .45, .62], red: [.78, .16, .16] };
+      const set = this.sets[this.pieceSet], tint = { white: [1, 1, 1], black: [.06, .06, .07], gold: [.96, .72, .17], pink: [.96, .45, .62], red: [.8, .15, .15], skin: [.95, .77, .6], wood: [.72, .55, .3] };
       for (const it of items) {
         const t = Math.abs(it.v), parts = (it.v > 0 ? set.w : set.b)[t], base = it.v > 0 ? col.w : col.b;
         tint.shade = [base[0] * .5, base[1] * .5, base[2] * .5];

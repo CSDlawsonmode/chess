@@ -15,8 +15,9 @@ no internet needed once it is running.
 - **Skins:** five plain boards plus two animated stages. On the **disco dance floor** the squares flash and (in 3D)
   the pieces dance; in **outer space** the board sits in a twinkling starfield and (in 3D) the pieces float.
 - **Piece sets:** Classic, Googly eyes, Blob buddies (round characters who wear their job as a hat), and three
-  team sets built on the blobs: Cats vs Dogs, Ninjas vs Samurai, Aliens vs Astronauts. All are original
-  designs. In 3D the funny pieces turn to look at whoever is watching.
+  team sets: Cats vs Dogs and Aliens vs Astronauts (built on the blobs), plus Ninjas vs Samurai with their own
+  figures (ninjas = white: hoods, sashes, pagoda rooks; samurai = black: armour, crests, castle-keep rooks,
+  and a horse for each knight). All are original designs. In 3D the funny pieces turn to look at whoever is watching.
 - In 3D, drag empty space to swing the camera round the board; double-click the board to reset the view.
   Dragging one of your pieces moves the piece.
 - **Flip board** turns the board to the other side (in 3D the camera swings round).
